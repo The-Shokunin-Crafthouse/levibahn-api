@@ -1,0 +1,68 @@
+{
+  "mode": "replay",
+  "date": "2026-11-30T21:55:55.679Z",
+  "runsPerArm": 10,
+  "model": "claude-haiku-5-5",
+  "summary": {
+    "P": {
+      "ttfwMedianMs": 402.2,
+      "ttfwRunsMs": [
+        402.2,
+        401,
+        402.3,
+        400.7,
+        402,
+        402.3,
+        402.2,
+        402.2,
+        402.3,
+        401.9
+      ],
+      "tokensMedian": 0,
+      "tokensRuns": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "wireBytes": 1293,
+      "encoderMicrosPerAnswer": 17.9
+    },
+    "A": {
+      "ttfwMedianMs": 402,
+      "ttfwRunsMs": [
+        401.2,
+        402.1,
+        401.9,
+        402.3,
+        402.3,
+        402.3,
+        401.1,
+        401.5,
+        401.5,
+        402.3
+      ],
+      "tokensMedian": 0,
+      "tokensRuns": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "wireBytes": 1769,
+      "encoderMicrosPerAnswer": 14.2
+    }
+  }
+}
