@@ -8,6 +8,8 @@ import { Redis } from '@upstash/redis';
 export interface CounterStore {
   /** Increment `key`, set its expiry to `ttlSeconds` on first write, return the new value. */
   incr(key: string, ttlSeconds: number): Promise<number>;
+  /** Add `n` (may be negative) to `key`, set its expiry on first write, return the new value. */
+  incrBy(key: string, n: number, ttlSeconds: number): Promise<number>;
   /** Decrement `key` (used to refund a count when the upstream call fails). */
   decr(key: string): Promise<number>;
   /** Read a number, 0 when absent. */
@@ -26,6 +28,11 @@ class MemoryStore implements CounterStore {
   private hashes = new Map<string, Map<string, string>>();
   async incr(key: string) {
     const v = (this.n.get(key) ?? 0) + 1;
+    this.n.set(key, v);
+    return v;
+  }
+  async incrBy(key: string, n: number) {
+    const v = Math.max(0, (this.n.get(key) ?? 0) + n);
     this.n.set(key, v);
     return v;
   }
@@ -61,6 +68,11 @@ class RedisStore implements CounterStore {
   async incr(key: string, ttlSeconds: number) {
     const v = await this.r.incr(key);
     if (v === 1) await this.r.expire(key, ttlSeconds);
+    return v;
+  }
+  async incrBy(key: string, n: number, ttlSeconds: number) {
+    const v = await this.r.incrby(key, n);
+    if (v === n) await this.r.expire(key, ttlSeconds);
     return v;
   }
   async decr(key: string) {

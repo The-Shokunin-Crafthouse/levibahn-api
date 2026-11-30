@@ -10,7 +10,7 @@ import { cleanQuestion } from '../lib/clean.js';
 import { clientIp, corsHeaders, json, originAllowed, preflight, visitorId } from '../lib/http.js';
 import { burst, refund, reserve } from '../lib/limits.js';
 import { adapt } from '../lib/node-adapter.js';
-import { chatParams } from '../lib/params.js';
+import { chatParams, type Previous } from '../lib/params.js';
 import { RefusalGate } from '../lib/refusal.js';
 import { getStore, storeIsDurable } from '../lib/store.js';
 
@@ -61,9 +61,14 @@ export async function handler(request: Request): Promise<Response> {
 
   let question = '';
   let honeypot = false;
+  let previous: Previous | undefined;
   try {
-    const body = (await request.json()) as { question?: unknown; hp_7f?: unknown };
+    const body = (await request.json()) as { question?: unknown; hp_7f?: unknown; previous?: unknown };
     question = typeof body.question === 'string' ? cleanQuestion(body.question) : '';
+    const p = body.previous as { question?: unknown; answer?: unknown } | null | undefined;
+    if (p && typeof p.question === 'string' && typeof p.answer === 'string' && p.question.trim() && p.answer.trim()) {
+      previous = { question: p.question, answer: p.answer };
+    }
     honeypot = body.hp_7f !== undefined && body.hp_7f !== null && body.hp_7f !== '';
   } catch {
     return json(request, { error: 'bad-json' }, 400);
@@ -85,7 +90,7 @@ export async function handler(request: Request): Promise<Response> {
 
   let stream: AsyncIterable<StreamEvent>;
   try {
-    stream = openStream(chatParams(question));
+    stream = openStream(chatParams(question, previous));
   } catch {
     await refund(store, vid, ip);
     return json(request, { error: 'upstream' }, 502);
