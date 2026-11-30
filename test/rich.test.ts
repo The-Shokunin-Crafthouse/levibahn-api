@@ -10,9 +10,9 @@ const catalog = CatalogConfig.fromPath(new URL('../lib/rich/catalog.json', impor
 
 // The onboarding fixture answer: one project card with media, one locked card, one link.
 const FIXTURE_CHUNKS = [
-  'Yes. Onboarding is one of the strongest threads in his work. At Sallie Mae he designed ',
-  'onboarding for the flagship app, and at AT&T the activation phase. To talk it through, ⟦text',
-  'me|text Levi⟧.\n⟦records:native-mobile-app,att⟧',
+  'Yes. Onboarding is one of the strongest threads in his work. At Sallie Mae he designed persona-aware ',
+  "onboarding for the flagship app, and the activation phase of AT&T's wireless journey. To talk it through, ⟦text",
+  'me|text Levi⟧ or find him on ⟦linkedin|LinkedIn⟧.\n⟦records:native-mobile-app,att⟧',
 ];
 
 async function* model(chunks: string[]) {
@@ -40,7 +40,7 @@ test('both arms send the same text, byte for byte', async () => {
 
 test('arm P: link, cards (locked first, then project with media), end', async () => {
   const ev = await collect('P');
-  assert.deepEqual(ev.map((e) => e.t).filter((t) => t !== 'text'), ['link', 'cards', 'end']);
+  assert.deepEqual(ev.map((e) => e.t).filter((t) => t !== 'text'), ['link', 'link', 'cards', 'end']);
   const cards = ev.find((e) => e.t === 'cards')!.v as Array<{ kind: string; thumb?: unknown }>;
   assert.deepEqual(cards.map((c) => c.kind), ['locked', 'project']);
   assert.ok(cards[1].thumb);
@@ -50,7 +50,7 @@ test('arm P: link, cards (locked first, then project with media), end', async ()
 test('arm A: every A2UI message validates against the custom catalog and never the basic one', async () => {
   const ev = await collect('A');
   const a2ui = ev.filter((e) => e.t === 'a2ui');
-  assert.equal(a2ui.length, 2);
+  assert.equal(a2ui.length, 3);
   for (const e of a2ui) {
     validatePayload([catalog], e.v);
     assert.ok(!JSON.stringify(e.v).includes('/basic/'));

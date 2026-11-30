@@ -25,7 +25,7 @@
         "role": { "type": "string", "maxLength": 40 },
         "line": { "type": "string", "maxLength": 120 },
         "caseStudyPath": { "type": "string" },
-        "thumb": { "$ref": "common_types.json#/$defs/ComponentId" }
+        "thumb": { "$ref": "common_types.json#/$defs/Child" }
       },
       "required": ["component", "recordId", "title", "employer", "years", "role", "line"],
       "allowedParents": ["Proof"]
@@ -40,7 +40,7 @@
         "years": { "type": "string", "maxLength": 12 },
         "role": { "type": "string", "maxLength": 40 },
         "lockedLine": { "type": "string", "maxLength": 100 },
-        "media": { "$ref": "common_types.json#/$defs/ComponentId" },
+        "media": { "$ref": "common_types.json#/$defs/Child" },
         "unlockPath": { "type": "string" }
       },
       "required": ["component", "recordId", "neutralTitle", "neutralEmployer", "years", "role", "lockedLine", "media", "unlockPath"],

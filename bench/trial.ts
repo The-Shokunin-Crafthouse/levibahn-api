@@ -17,9 +17,9 @@ type Ev = { type: string; delta?: { type: string; text?: string }; message?: { u
 type Usage = { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
 
 const FIXTURE = [
-  'Yes. Onboarding is one of the strongest threads in his work. ', 'At Sallie Mae he designed ',
-  'onboarding for the flagship app, ', 'and at AT&T the activation phase. ', 'To talk it through, ⟦text',
-  'me|text Levi⟧.\n⟦records:native-mobile-app,att⟧',
+  'Yes. Onboarding is one of the strongest threads in his work. ', 'At Sallie Mae he designed persona-aware ',
+  'onboarding for the flagship app, ', "and the activation phase of AT&T's wireless journey. ", 'To talk it through, ⟦text',
+  'me|text Levi⟧ or find him on ⟦linkedin|LinkedIn⟧.\n⟦records:native-mobile-app,att⟧',
 ];
 
 async function* replay(): AsyncGenerator<Ev> {

@@ -1,22 +1,22 @@
 {
   "mode": "replay",
-  "date": "2026-11-30T21:55:55.679Z",
+  "date": "2026-11-30T22:26:11.451Z",
   "runsPerArm": 10,
   "model": "claude-haiku-5-5",
   "summary": {
     "P": {
-      "ttfwMedianMs": 402.2,
+      "ttfwMedianMs": 401.6,
       "ttfwRunsMs": [
+        401.8,
         402.2,
+        400.4,
         401,
-        402.3,
+        401.2,
         400.7,
-        402,
-        402.3,
+        401.6,
         402.2,
         402.2,
-        402.3,
-        401.9
+        401.5
       ],
       "tokensMedian": 0,
       "tokensRuns": [
@@ -31,22 +31,22 @@
         0,
         0
       ],
-      "wireBytes": 1293,
-      "encoderMicrosPerAnswer": 17.9
+      "wireBytes": 1458,
+      "encoderMicrosPerAnswer": 12.7
     },
     "A": {
-      "ttfwMedianMs": 402,
+      "ttfwMedianMs": 402.1,
       "ttfwRunsMs": [
-        401.2,
+        402.4,
+        401,
+        402.2,
         402.1,
-        401.9,
-        402.3,
-        402.3,
-        402.3,
-        401.1,
-        401.5,
-        401.5,
-        402.3
+        401.7,
+        402.2,
+        402,
+        402.4,
+        402.2,
+        400.7
       ],
       "tokensMedian": 0,
       "tokensRuns": [
@@ -61,8 +61,8 @@
         0,
         0
       ],
-      "wireBytes": 1769,
-      "encoderMicrosPerAnswer": 14.2
+      "wireBytes": 2098,
+      "encoderMicrosPerAnswer": 11.7
     }
   }
 }
