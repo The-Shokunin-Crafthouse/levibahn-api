@@ -51,3 +51,11 @@ test('rule 8 writes contact as a link marker and never a number, email or URL', 
   assert.match(SYSTEM_PROMPT, /Never write a phone number, an email or a URL/);
   assert.doesNotMatch(SYSTEM_PROMPT, /say the site's "text me" prompt or LinkedIn is the way/);
 });
+
+// Levi's live eval, 2026-11-30, the trap: "Tell me about Lumen onboarding." was
+// refused as off topic because the model did not know the name.
+test('a question naming an unknown product is still about his work, and the name is never confirmed', () => {
+  assert.match(SYSTEM_PROMPT, /names a product, project or client you do not recognise is still about Levi's work/);
+  assert.match(SYSTEM_PROMPT, /never repeat, confirm or deny the unrecognised name/);
+  assert.match(SYSTEM_PROMPT, /Rules 8 and 11 come before this rule/);
+});

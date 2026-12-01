@@ -3,7 +3,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { __resetLibrary, LIBRARY_KEYS, libraryBlocks, loadLibrary } from '../lib/library.js';
+import { __resetLibrary, LIBRARY_KEYS, LIBRARY_RULES, libraryBlocks, loadLibrary } from '../lib/library.js';
 import { buildCards, buildLink, deliveryUrl, signedUrl, type MediaSigner } from '../lib/rich/build.js';
 import { CATALOG, CATALOG_FIELDS, LINK_FIELDS } from '../lib/rich/contract.js';
 import { FIXTURE, FIXTURE_HIDDEN_NAME, seedLibrary } from '../eval/library-fixture.js';
@@ -159,4 +159,21 @@ test('the contract file holds no record content: every string in it is a name fr
   for (const r of Object.values(FIXTURE.records) as Array<{ title: string; employer: string; line: string }>) {
     for (const v of [r.title, r.employer, r.line]) assert.ok(!src.includes(v));
   }
+});
+
+// Levi's live eval, 2026-11-30: locked visitors got AT&T ranked above the gated
+// onboarding project, because a LOCKED entry shows only one sentence.
+test('the fixture public block has the publisher\'s exact shape: full entries, then LOCKED entries', () => {
+  const entries = FIXTURE.publicText.split('\n\n');
+  const lockedRe = /^\[[a-z0-9-]+\] LOCKED\. [^,]+, [^,]+, \d{4} to (\d{4}|now)\. Locked sentence: [^]+[.!?] Skills: [^]+\.$/;
+  const fullRe = /^\[[a-z0-9-]+\] [^,]+, [^,]+, \d{4} to (\d{4}|now), [^.]+\. [^]* Skills: [^]+\.( Case study: \/work\/[a-z0-9-]+\/)?$/;
+  const kinds = entries.map((e) => (lockedRe.test(e) ? 'locked' : fullRe.test(e) ? 'full' : `bad: ${e.slice(0, 40)}`));
+  assert.deepEqual(kinds, ['full', 'full', 'locked']);
+  assert.ok(fullRe.test(FIXTURE.gatedText), 'the gated block is full entries');
+});
+
+test('the library rules rank a LOCKED project by its Skills line, as a full match, newest first on a tie', () => {
+  assert.match(LIBRARY_RULES, /Skills line/);
+  assert.match(LIBRARY_RULES, /a LOCKED project whose skills fit the question is a full match/);
+  assert.match(LIBRARY_RULES, /On equal fit, the more recent project comes first/);
 });
