@@ -16,7 +16,8 @@ const records: Record<string, StoredRecord> = {
   'native-mobile-app': {
     id: 'native-mobile-app',
     privacy: 'after-unlock',
-    title: `${FIXTURE_HIDDEN_NAME} app`,
+    // As in production, the title is not the hidden name; the scrub finds the record by recordId.
+    title: 'Native app redesign',
     employer: 'Sallie Mae',
     neutralTitle: 'Flagship native app',
     neutralEmployer: 'A national student lender',
@@ -59,9 +60,9 @@ const publicText = [
   `[native-mobile-app] LOCKED. A national student lender, Flagship native app, 2023 to 2026. Locked sentence: ${records['native-mobile-app'].lockedLine} Skills: onboarding, native mobile.`,
 ].join('\n\n');
 
-const gatedText = `[native-mobile-app] Sallie Mae, ${FIXTURE_HIDDEN_NAME} app, 2023 to 2026, Senior Director, Experience Design. ${records['native-mobile-app'].line} He folded separate apps into the one ${FIXTURE_HIDDEN_NAME} app and designed its onboarding. Skills: onboarding, native mobile. Case study: /work/native-mobile-app/`;
+const gatedText = `[native-mobile-app] Sallie Mae, Native app redesign, 2023 to 2026, Senior Director, Experience Design. ${records['native-mobile-app'].line} He folded separate apps into the one ${FIXTURE_HIDDEN_NAME} app and designed its onboarding. Skills: onboarding, native mobile. Case study: /work/native-mobile-app/`;
 
-export const FIXTURE: Library = { hash: 'fixture0001', publicText, gatedText, records, hiddenNames: [FIXTURE_HIDDEN_NAME] };
+export const FIXTURE: Library = { hash: 'fixture0001', publicText, gatedText, records, hidden: [{ name: FIXTURE_HIDDEN_NAME, recordId: 'native-mobile-app' }] };
 
 /** Writes a library to a store the way portfolio-site's publish script will. Tests and the eval only. */
 export async function seedLibrary(store: CounterStore, lib: Library) {
@@ -69,6 +70,6 @@ export async function seedLibrary(store: CounterStore, lib: Library) {
   await store.setString(LIBRARY_KEYS.blob(lib.hash, 'public'), lib.publicText, ttl);
   await store.setString(LIBRARY_KEYS.blob(lib.hash, 'gated'), lib.gatedText, ttl);
   await store.setString(LIBRARY_KEYS.blob(lib.hash, 'cards'), JSON.stringify(lib.records), ttl);
-  await store.setString(LIBRARY_KEYS.blob(lib.hash, 'hidden'), JSON.stringify(lib.hiddenNames), ttl);
+  await store.setString(LIBRARY_KEYS.blob(lib.hash, 'hidden'), JSON.stringify(lib.hidden), ttl);
   await store.setString(LIBRARY_KEYS.current, lib.hash, ttl);
 }

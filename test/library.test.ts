@@ -3,7 +3,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { __resetLibrary, LIBRARY_KEYS, LIBRARY_RULES, libraryBlocks, loadLibrary } from '../lib/library.js';
+import { __resetLibrary, hiddenReplacements, LIBRARY_KEYS, LIBRARY_RULES, libraryBlocks, loadLibrary } from '../lib/library.js';
 import { buildCards, buildLink, deliveryUrl, endYear, signedUrl, type MediaSigner } from '../lib/rich/build.js';
 import { CATALOG, CATALOG_FIELDS, LINK_FIELDS } from '../lib/rich/contract.js';
 import { FIXTURE, FIXTURE_HIDDEN_NAME, seedLibrary } from '../eval/library-fixture.js';
@@ -201,13 +201,22 @@ test('"to now" is the current year, unparseable years sort last, ties keep the m
   assert.equal(endYear('sometime'), Number.NEGATIVE_INFINITY);
 });
 
-test('the hidden-name blob loads into hiddenNames, and its absence reads as none', async () => {
-  assert.deepEqual((await lib()).hiddenNames, [FIXTURE_HIDDEN_NAME]);
-  __setStore(null);
+test('the hidden blob loads as {name, recordId}; a plain string[] is names with no record; absent is none', async () => {
+  assert.deepEqual((await lib()).hidden, [{ name: FIXTURE_HIDDEN_NAME, recordId: 'native-mobile-app' }]);
+  const key = LIBRARY_KEYS.blob(FIXTURE.hash, 'hidden');
   __resetLibrary();
-  await seedLibrary(getStore(), { ...FIXTURE, hiddenNames: [] });
-  await getStore().setString(LIBRARY_KEYS.blob(FIXTURE.hash, 'hidden'), '', 1);
-  const store = getStore() as unknown as { takeString(k: string): Promise<string | null> };
-  await store.takeString(LIBRARY_KEYS.blob(FIXTURE.hash, 'hidden'));
-  assert.deepEqual((await lib()).hiddenNames, []);
+  await getStore().setString(key, JSON.stringify([FIXTURE_HIDDEN_NAME, 42, '']), 60);
+  assert.deepEqual((await lib()).hidden, [{ name: FIXTURE_HIDDEN_NAME }]);
+  __resetLibrary();
+  await getStore().takeString(key);
+  assert.deepEqual((await lib()).hidden, []);
+});
+
+// Real titles are already neutral, so a title match found nothing (lead session, 2026-12-01).
+test('a hidden name is replaced by its record\'s neutral title through recordId, else "that project"', async () => {
+  const l = await lib();
+  assert.ok(!l.records['native-mobile-app'].title.includes(FIXTURE_HIDDEN_NAME), 'the fixture title does not hold the name');
+  assert.deepEqual(hiddenReplacements(l), [{ name: FIXTURE_HIDDEN_NAME, replacement: 'Flagship native app' }]);
+  l.hidden = [{ name: 'Orchard', recordId: 'att-onboarding' }, { name: 'Quill', recordId: 'gone' }, { name: 'Plain' }];
+  assert.deepEqual(hiddenReplacements(l).map((h) => h.replacement), ['that project', 'that project', 'that project']);
 });
