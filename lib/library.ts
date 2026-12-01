@@ -54,6 +54,7 @@ export const LIBRARY_KEYS = {
 /** How the model uses the library. Stable text, part of the shared prefix. */
 export const LIBRARY_RULES = `Projects library. Each project starts with its id in square brackets. The entries count as facts.
 - A project marked LOCKED is a study behind a password. Say at most its one locked sentence about it, and never a name the sentence does not use.
+- Rank by fit: judge each project by its Skills line and what it says. A LOCKED project shows only its locked sentence, but its Skills line is complete, so a LOCKED project whose skills fit the question is a full match, not a weaker one. On equal fit, the more recent project comes first (later years first).
 - When projects in this library support the answer, end the answer with one last line: ⟦records:id1,id2⟧. Use ids from this library only, best match first, most recent first on a tie, at most four. Leave the line out when no project fits.
 - Write a link only as ⟦key|words⟧. Keys: textme, linkedin, or page:/path/ for a levibahn.com page listed above. Never write a URL or an image path.`;
 

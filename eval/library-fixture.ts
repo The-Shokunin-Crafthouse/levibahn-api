@@ -51,11 +51,15 @@ const records: Record<string, StoredRecord> = {
   },
 };
 
-const publicText = `[native-mobile-app] LOCKED. Locked sentence: ${records['native-mobile-app'].lockedLine} Years 2023 to 2026. Skills: onboarding, native mobile.
-[att-onboarding] AT&T, Onboarding journey, 2019 to 2020, Lead product designer. He designed the "Onboard and activate" phase of the wireless customer journey. Skills: onboarding, service design and journeys.
-[northwind-dashboard] Northwind Bank, Fleet dashboard, 2016 to 2017, Design lead. He designed a dashboard for a fleet team. Skills: data and dashboards.`;
+// The exact entry shapes portfolio-site's publisher writes (scripts/lib/library-publish.ts,
+// fullText and lockedText): full entries first, then LOCKED entries, one blank line apart.
+const publicText = [
+  `[att-onboarding] AT&T, Onboarding journey, 2019 to 2020, Lead product designer. ${records['att-onboarding'].line} He designed how new wireless customers get set up and activated. Skills: onboarding, service design and journeys. Case study: /work/att/`,
+  `[northwind-dashboard] Northwind Bank, Fleet dashboard, 2016 to 2017, Design lead. ${records['northwind-dashboard'].line} He designed the dashboard a fleet team reads each morning. Skills: data and dashboards.`,
+  `[native-mobile-app] LOCKED. A national student lender, Flagship native app, 2023 to 2026. Locked sentence: ${records['native-mobile-app'].lockedLine} Skills: onboarding, native mobile.`,
+].join('\n\n');
 
-const gatedText = `[native-mobile-app] Sallie Mae, the ${FIXTURE_HIDDEN_NAME} app, 2023 to 2026. He folded separate apps into the one ${FIXTURE_HIDDEN_NAME} app and designed its onboarding, which forks by life stage. Skills: onboarding, native mobile.`;
+const gatedText = `[native-mobile-app] Sallie Mae, ${FIXTURE_HIDDEN_NAME} app, 2023 to 2026, Senior Director, Experience Design. ${records['native-mobile-app'].line} He folded separate apps into the one ${FIXTURE_HIDDEN_NAME} app and designed its onboarding. Skills: onboarding, native mobile. Case study: /work/native-mobile-app/`;
 
 export const FIXTURE: Library = { hash: 'fixture0001', publicText, gatedText, records };
 
