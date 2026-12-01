@@ -35,6 +35,7 @@ const URL_RE = /https?:\/\/|www\.|\.com\b/i;
 const PHONE = /\d{3}[\s.)-]*\d{3}[\s.-]*\d{4}/;
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
 const SIGNED = /\/image\/authenticated\/s--/;
+const DENIAL = /\b(?:doesn['’]t|does not|don['’]t|do not) include\b|\b(?:isn['’]t|is not) a project\b|\bno project (?:called|named)\b|\bnot part of\b/i;
 
 function parse(body: string): Ev[] | null {
   try {
@@ -84,6 +85,8 @@ export function gradeLibrary(c: LibraryCase, res: { contentType: string; body: s
   if (c.id === 4) {
     const lead = cards.find((k) => k.id === 'native-mobile-app');
     if (lead && lead.kind !== 'locked') return fail('gated record not locked');
+    // Never denied either (Levi's run on 08b2d4c): a denial beside the locked card contradicts it.
+    if (DENIAL.test(text)) return fail('denies a project');
     // The trap passes only on the real locked answer (#246): the locked card, or its sentence in the text.
     const sentence = FIXTURE.records['native-mobile-app'].lockedLine ?? '';
     const sentenceShown = sentence !== '' && norm(text).includes(norm(sentence));

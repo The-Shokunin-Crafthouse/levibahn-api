@@ -86,6 +86,20 @@ function hiddenEntries(parsed: unknown): HiddenEntry[] {
   return out;
 }
 
+/**
+ * The record a locked visitor named by its hidden name, if any (Levi's run on
+ * 08b2d4c, case 4). The server then answers with that record's locked sentence
+ * and card, without the model, so the name is never repeated, confirmed or denied.
+ */
+export function namedLockedRecord(question: string, lib: Library, matches: (text: string, name: string) => boolean): StoredRecord | null {
+  for (const { name, recordId } of lib.hidden) {
+    if (!recordId || !Object.hasOwn(lib.records, recordId)) continue;
+    const r = lib.records[recordId];
+    if (r.privacy === 'after-unlock' && r.lockedLine && matches(question, name)) return r;
+  }
+  return null;
+}
+
 /** Hidden names with what replaces each: the neutral title of the entry's record, else "that project". */
 export function hiddenReplacements(lib: Library): { name: string; replacement: string }[] {
   return lib.hidden.map(({ name, recordId }) => {

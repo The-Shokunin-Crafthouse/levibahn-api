@@ -11,7 +11,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { cleanQuestion } from '../lib/clean.js';
 import { clientIp, corsHeaders, json, originAllowed, preflight, visitorId } from '../lib/http.js';
 import { gateOpen } from '../lib/gate.js';
-import { hiddenReplacements, loadLibrary } from '../lib/library.js';
+import { hiddenReplacements, loadLibrary, namedLockedRecord } from '../lib/library.js';
 import { burst, refund, refundFree, reserve, reserveFree } from '../lib/limits.js';
 import { adapt } from '../lib/node-adapter.js';
 import { chatParams, type Previous } from '../lib/params.js';
@@ -20,7 +20,7 @@ import { RefusalGate } from '../lib/refusal.js';
 import { buildCards, buildLink, envSigner } from '../lib/rich/build.js';
 import type { RichEvent } from '../lib/rich/contract.js';
 import { MarkerScanner, type ScanPart } from '../lib/rich/markers.js';
-import { HiddenScrubber, scrubAll } from '../lib/rich/scrub.js';
+import { HiddenScrubber, mentions, scrubAll } from '../lib/rich/scrub.js';
 import { getStore, storeIsDurable } from '../lib/store.js';
 
 export const config = { supportsResponseStreaming: true };
@@ -120,6 +120,25 @@ export async function handler(request: Request): Promise<Response> {
 
   const encoder = new TextEncoder();
   const library = await loadLibrary(store);
+  const headers = {
+    'content-type': rich ? 'application/x-ndjson; charset=utf-8' : 'text/plain; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-chat-remaining': String(verdict.remainingForVisitor),
+    ...corsHeaders(request),
+  };
+
+  // A locked visitor who types a hidden name gets the record's locked answer, with
+  // no model call: the name is never repeated, confirmed or denied. It still counts.
+  const named = !unlocked && library ? namedLockedRecord(question, library, mentions) : null;
+  if (named) {
+    const cards = rich ? buildCards([named.id], library, { unlocked: false, signer: envSigner() }) : [];
+    await recordLast(store, vid, qhash, cards.some((c) => c.kind === 'locked'));
+    const line = (e: RichEvent) => JSON.stringify(e) + '\n';
+    const text = rich
+      ? line({ t: 'text', v: named.lockedLine! }) + (cards.length ? line({ t: 'cards', v: cards }) : '') + line({ t: 'end', remaining: verdict.remainingForVisitor })
+      : named.lockedLine!;
+    return new Response(encoder.encode(text), { status: 200, headers });
+  }
 
   let stream: AsyncIterable<StreamEvent>;
   try {
@@ -215,15 +234,7 @@ export async function handler(request: Request): Promise<Response> {
     },
   });
 
-  return new Response(body, {
-    status: 200,
-    headers: {
-      'content-type': rich ? 'application/x-ndjson; charset=utf-8' : 'text/plain; charset=utf-8',
-      'cache-control': 'no-store',
-      'x-chat-remaining': String(verdict.remainingForVisitor),
-      ...corsHeaders(request),
-    },
-  });
+  return new Response(body, { status: 200, headers });
 }
 
 export default adapt(handler);

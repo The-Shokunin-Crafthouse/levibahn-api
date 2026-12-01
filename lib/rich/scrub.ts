@@ -90,3 +90,9 @@ export function scrubAll(text: string, names: HiddenName[]): string {
   const s = new HiddenScrubber(names);
   return s.push(text) + s.end();
 }
+
+/** True when `text` holds `name` as a whole word, case-insensitive: the scrub's own match. */
+export function mentions(text: string, name: string): boolean {
+  const re = pattern([{ name, replacement: '' }]);
+  return re ? re.test(text) : false;
+}

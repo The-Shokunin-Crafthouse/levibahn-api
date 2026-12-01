@@ -242,7 +242,8 @@ test('the free re-answer is refused when the site cap is spent', async () => {
 
 test('locked, rich: a hidden name in the answer, even split, becomes the neutral title', async () => {
   script = ['About the Lu', 'men app: ⟦page:/work/native-mobile-app/|the Lumen study⟧.\n⟦records:native-mobile-app⟧'];
-  const ev = await events(await ask({ question: 'Tell me about Lumen onboarding.', format: 'rich' }));
+  // The question holds no hidden name (one that does skips the model); the model's text does.
+  const ev = await events(await ask({ question: Q, format: 'rich' }));
   const all = JSON.stringify(ev);
   assert.ok(!all.includes(FIXTURE_HIDDEN_NAME));
   assert.ok(ev.filter((e) => e.t === 'text').map((e) => e.v).join('').startsWith('About the Flagship native app app: '));
