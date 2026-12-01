@@ -175,3 +175,10 @@ test('F-03: in plain mode a link names its route in words a voice visitor can us
   const body = await res.text();
   assert.equal(body, 'Reach him by text Levi (the text link on levibahn.com) or on LinkedIn (as Levi Bahn).');
 });
+
+// ---------------------------------------------------------------- F-04: the rule says the cap the eval grades
+
+test('F-04: persona rule 5 states four sentences at most, the record line not counted', async () => {
+  const { SYSTEM_PROMPT } = await import('../lib/persona.js');
+  assert.match(SYSTEM_PROMPT, /5\. [^\n]*Four sentences at most in all, links included and the record line not counted\./);
+});
