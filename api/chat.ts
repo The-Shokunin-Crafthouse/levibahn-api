@@ -18,6 +18,7 @@ import { chatParams, type Previous } from '../lib/params.js';
 import { questionHash, recordLast, takeFree } from '../lib/reanswer.js';
 import { RefusalGate } from '../lib/refusal.js';
 import { buildCards, buildLink, envSigner } from '../lib/rich/build.js';
+import { fallbackRecords } from '../lib/rich/fallback.js';
 import type { RichEvent } from '../lib/rich/contract.js';
 import { MarkerScanner, type ScanPart } from '../lib/rich/markers.js';
 import { HiddenScrubber, mentions, scrubAll } from '../lib/rich/scrub.js';
@@ -212,7 +213,9 @@ export async function handler(request: Request): Promise<Response> {
         if (rich) event({ t: 'text', v: INTERRUPTED });
         else controller.enqueue(encoder.encode(INTERRUPTED));
       } else if (rich && sent && !refusal.closed) {
-        const cards = buildCards(records, library, { unlocked, signer: envSigner() });
+        // No records line from the model: the route picks them (Levi, 2026-12-01, lib/rich/fallback.ts).
+        const ids = records.length || !library ? records : fallbackRecords(question, library);
+        const cards = buildCards(ids, library, { unlocked, signer: envSigner() });
         lockedShown = cards.some((c) => c.kind === 'locked');
         if (cards.length) event({ t: 'cards', v: cards });
       }
