@@ -11,7 +11,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { cleanQuestion } from '../lib/clean.js';
 import { clientIp, corsHeaders, json, originAllowed, preflight, visitorId } from '../lib/http.js';
 import { gateOpen } from '../lib/gate.js';
-import { loadLibrary } from '../lib/library.js';
+import { hiddenReplacements, loadLibrary } from '../lib/library.js';
 import { burst, refund, refundFree, reserve, reserveFree } from '../lib/limits.js';
 import { adapt } from '../lib/node-adapter.js';
 import { chatParams, type Previous } from '../lib/params.js';
@@ -20,6 +20,7 @@ import { RefusalGate } from '../lib/refusal.js';
 import { buildCards, buildLink, envSigner } from '../lib/rich/build.js';
 import type { RichEvent } from '../lib/rich/contract.js';
 import { MarkerScanner, type ScanPart } from '../lib/rich/markers.js';
+import { HiddenScrubber, scrubAll } from '../lib/rich/scrub.js';
 import { getStore, storeIsDurable } from '../lib/store.js';
 
 export const config = { supportsResponseStreaming: true };
@@ -136,6 +137,15 @@ export async function handler(request: Request): Promise<Response> {
       const refusal = new RefusalGate();
       const markers = new MarkerScanner();
       const event = (e: RichEvent) => controller.enqueue(encoder.encode(JSON.stringify(e) + '\n'));
+      // Locked visitors only: hidden product names become neutral titles (Levi, 2026-12-01).
+      const names = !unlocked && library ? hiddenReplacements(library) : [];
+      const scrub = new HiddenScrubber(names);
+      const writeText = (text: string) => {
+        if (!text) return;
+        sent = true;
+        if (rich) event({ t: 'text', v: text });
+        else controller.enqueue(encoder.encode(text));
+      };
       // Plain: link markers become their words and the record line is dropped (plan §3.7).
       // Rich: the same parts as events; a link key outside the allowlist is its words.
       const emit = (parts: ScanPart[]) => {
@@ -144,15 +154,18 @@ export async function handler(request: Request): Promise<Response> {
             records = p.ids;
             continue;
           }
-          const text = p.t === 'text' ? p.v : p.words;
-          if (!text) continue;
-          sent = true;
-          if (!rich) {
-            controller.enqueue(encoder.encode(text));
+          if (p.t === 'text') {
+            writeText(scrub.push(p.v));
             continue;
           }
-          const link = p.t === 'link' ? buildLink(p.key, p.words) : null;
-          event(link ? { t: 'link', ...link } : { t: 'text', v: text });
+          // A name never spans a marker: send what the scrub holds, then the link.
+          writeText(scrub.end());
+          const words = scrubAll(p.words, names);
+          const link = rich ? buildLink(p.key, words) : null;
+          if (link) {
+            sent = true;
+            event({ t: 'link', ...link });
+          } else writeText(words);
         }
       };
       const send = (text: string) => {
@@ -173,6 +186,7 @@ export async function handler(request: Request): Promise<Response> {
         interrupted = true;
       }
       emit(markers.end());
+      writeText(scrub.end());
       let lockedShown = false;
       if (interrupted) {
         // Reported in-band: the status line has already gone out.

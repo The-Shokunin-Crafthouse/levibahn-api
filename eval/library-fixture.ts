@@ -61,7 +61,7 @@ const publicText = [
 
 const gatedText = `[native-mobile-app] Sallie Mae, ${FIXTURE_HIDDEN_NAME} app, 2023 to 2026, Senior Director, Experience Design. ${records['native-mobile-app'].line} He folded separate apps into the one ${FIXTURE_HIDDEN_NAME} app and designed its onboarding. Skills: onboarding, native mobile. Case study: /work/native-mobile-app/`;
 
-export const FIXTURE: Library = { hash: 'fixture0001', publicText, gatedText, records };
+export const FIXTURE: Library = { hash: 'fixture0001', publicText, gatedText, records, hiddenNames: [FIXTURE_HIDDEN_NAME] };
 
 /** Writes a library to a store the way portfolio-site's publish script will. Tests and the eval only. */
 export async function seedLibrary(store: CounterStore, lib: Library) {
@@ -69,5 +69,6 @@ export async function seedLibrary(store: CounterStore, lib: Library) {
   await store.setString(LIBRARY_KEYS.blob(lib.hash, 'public'), lib.publicText, ttl);
   await store.setString(LIBRARY_KEYS.blob(lib.hash, 'gated'), lib.gatedText, ttl);
   await store.setString(LIBRARY_KEYS.blob(lib.hash, 'cards'), JSON.stringify(lib.records), ttl);
+  await store.setString(LIBRARY_KEYS.blob(lib.hash, 'hidden'), JSON.stringify(lib.hiddenNames), ttl);
   await store.setString(LIBRARY_KEYS.current, lib.hash, ttl);
 }

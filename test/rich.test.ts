@@ -245,7 +245,7 @@ test('locked, rich: a hidden name in the answer, even split, becomes the neutral
   const ev = await events(await ask({ question: 'Tell me about Lumen onboarding.', format: 'rich' }));
   const all = JSON.stringify(ev);
   assert.ok(!all.includes(FIXTURE_HIDDEN_NAME));
-  assert.ok(all.includes('Flagship native app app'));
+  assert.ok(ev.filter((e) => e.t === 'text').map((e) => e.v).join('').startsWith('About the Flagship native app app: '));
   assert.equal(ev.find((e) => e.t === 'link')?.words, 'the Flagship native app study');
 });
 

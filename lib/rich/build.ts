@@ -56,7 +56,7 @@ export function buildCards(ids: string[], lib: Library | null, opts: { unlocked:
   if (!lib) return [];
   const out: Card[] = [];
   const seen = new Set<string>();
-  for (const id of ids) {
+  for (const id of byEndYear(ids, lib)) {
     const r = Object.hasOwn(lib.records, id) ? lib.records[id] : undefined;
     if (!r || seen.has(id)) continue;
     seen.add(id);
@@ -91,6 +91,26 @@ export function buildCards(ids: string[], lib: Library | null, opts: { unlocked:
     out.push(card);
   }
   return out;
+}
+
+/** End year of "2023 to 2026" (2026) or "2024 to now" (this year); anything else sorts last. */
+export function endYear(years: string, now = new Date()): number {
+  const t = years.trim();
+  if (/^\d{4} to now$/.test(t)) return now.getUTCFullYear();
+  const m = /^\d{4} to (\d{4})$/.exec(t);
+  return m ? Number(m[1]) : Number.NEGATIVE_INFINITY;
+}
+
+/**
+ * Card order is code (Levi, 2026-12-01, "A. Code guards"): newest end year first.
+ * The sort is stable, so equal years keep the model's order.
+ */
+function byEndYear(ids: string[], lib: Library): string[] {
+  const year = (id: string) => (Object.hasOwn(lib.records, id) ? endYear(lib.records[id].years) : Number.NEGATIVE_INFINITY);
+  return ids
+    .map((id, i) => ({ id, i, y: year(id) }))
+    .sort((a, b) => (b.y === a.y ? a.i - b.i : b.y > a.y ? 1 : -1))
+    .map((x) => x.id);
 }
 
 function firstMedia(media: Library['records'][string]['media'], opts: { unlocked: boolean; signer: MediaSigner }) {

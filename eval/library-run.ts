@@ -24,11 +24,16 @@ export async function runLibrary(only?: number[]): Promise<number> {
   // route turns it into its in-band interruption line.
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   let caseId = 0;
+  let raw = '';
   const upstreamErrors: string[] = [];
   __setStreamFactory((params) =>
     (async function* () {
       try {
-        for await (const ev of client.messages.stream(params)) yield ev as { type: string; delta?: { type: string; text?: string } };
+        for await (const ev of client.messages.stream(params)) {
+          const e = ev as { type: string; delta?: { type: string; text?: string } };
+          if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') raw += e.delta.text ?? '';
+          yield e;
+        }
       } catch (e) {
         const line = `case ${caseId}: upstream ${describeUpstream(e)}`;
         upstreamErrors.push(line);
@@ -44,6 +49,7 @@ export async function runLibrary(only?: number[]): Promise<number> {
   for (const c of LIBRARY_CASES.filter((x) => !only || only.includes(x.id))) {
     n++;
     caseId = c.id;
+    raw = '';
     const body: Record<string, unknown> = { question: c.question };
     if (c.format === 'rich') body.format = 'rich';
     if (c.gate === 'right') body.gate = FIXTURE_GATE;
@@ -72,7 +78,12 @@ export async function runLibrary(only?: number[]): Promise<number> {
       text += dec.decode(value, { stream: true });
     }
     const g = gradeLibrary(c, { contentType: res.headers.get('content-type') ?? '', body: text });
-    if (!g.pass) failed++;
+    if (!g.pass) {
+      failed++;
+      // What the model wrote for the record line, before the server parsed it (Levi's re-run, case 2).
+      const line = raw.match(/⟦records:[^⟧]*⟧|\[records:[^\]]*\]/)?.[0] ?? 'no record line';
+      console.error(`case ${c.id}: model record line: ${line}`);
+    }
     const shown = c.format === 'rich'
       ? text.split('\n').filter(Boolean).map((l) => { try { const e = JSON.parse(l); return e.t === 'text' ? e.v : e.t === 'link' ? `[${e.words}]` : ''; } catch { return ''; } }).join('')
       : text;

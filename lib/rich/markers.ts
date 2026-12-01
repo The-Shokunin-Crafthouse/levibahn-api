@@ -84,7 +84,7 @@ function parseMarker(body: string): ScanPart | null {
     const ids = body
       .slice('records:'.length)
       .split(',')
-      .map((s) => s.trim())
+      .map((s) => s.replace(/[[\]"'`]/g, '').trim().toLowerCase())
       .filter(Boolean);
     return { t: 'records', ids };
   }

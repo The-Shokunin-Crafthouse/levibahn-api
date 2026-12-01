@@ -4,7 +4,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { __resetLibrary, LIBRARY_KEYS, LIBRARY_RULES, libraryBlocks, loadLibrary } from '../lib/library.js';
-import { buildCards, buildLink, deliveryUrl, signedUrl, type MediaSigner } from '../lib/rich/build.js';
+import { buildCards, buildLink, deliveryUrl, endYear, signedUrl, type MediaSigner } from '../lib/rich/build.js';
 import { CATALOG, CATALOG_FIELDS, LINK_FIELDS } from '../lib/rich/contract.js';
 import { FIXTURE, FIXTURE_HIDDEN_NAME, seedLibrary } from '../eval/library-fixture.js';
 import { __setStore, getStore } from '../lib/store.js';
@@ -194,8 +194,11 @@ test('"to now" is the current year, unparseable years sort last, ties keep the m
   l.records['tie-a'] = { ...base, id: 'tie-a', years: '2018 to 2020' };
   l.records['tie-b'] = { ...base, id: 'tie-b', years: '2019 to 2020' };
   l.records['odd'] = { ...base, id: 'odd', years: 'sometime' };
-  const ids = buildCards(['odd', 'tie-b', 'tie-a', 'native-mobile-app', 'now-1'], l, { unlocked: true, signer }).map((c) => c.id);
+  // now-1 ends this year (2026 when written), tying native-mobile-app's 2026: the model's order holds.
+  const ids = buildCards(['odd', 'tie-b', 'tie-a', 'now-1', 'native-mobile-app'], l, { unlocked: true, signer }).map((c) => c.id);
   assert.deepEqual(ids, ['now-1', 'native-mobile-app', 'tie-b', 'tie-a', 'odd']);
+  assert.equal(endYear('2024 to now', new Date('2031-06-01T00:00:00Z')), 2031);
+  assert.equal(endYear('sometime'), Number.NEGATIVE_INFINITY);
 });
 
 test('the hidden-name blob loads into hiddenNames, and its absence reads as none', async () => {
