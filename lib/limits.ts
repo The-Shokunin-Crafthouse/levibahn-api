@@ -60,3 +60,29 @@ export async function refund(store: CounterStore, visitorId: string, ip: string,
   const k = keys(visitorId, ip, utcDayKey(now));
   await Promise.all([store.decr(k.visitor), store.decr(k.ip), store.decr(k.site)]);
 }
+
+/**
+ * The free re-answer (plan §3.7c): spends no visitor question, but still counts
+ * against the IP and site caps, so it cannot run past spend.
+ */
+export async function reserveFree(
+  store: CounterStore,
+  visitorId: string,
+  ip: string,
+  now = new Date(),
+): Promise<LimitVerdict> {
+  const k = keys(visitorId, ip, utcDayKey(now));
+  const [i, s, v] = await Promise.all([store.incr(k.ip, DAY_SECONDS), store.incr(k.site, DAY_SECONDS), store.get(k.visitor)]);
+  const over: 'ip' | 'site' | null = i > CAPS.perIpPerDay ? 'ip' : s > CAPS.sitePerDay ? 'site' : null;
+  if (over) {
+    await Promise.all([store.decr(k.ip), store.decr(k.site)]);
+    return { ok: false, reason: over, remainingForVisitor: 0 };
+  }
+  return { ok: true, remainingForVisitor: Math.max(0, CAPS.perVisitorPerDay - v) };
+}
+
+/** Give a free re-answer's IP and site counts back when no byte reached the visitor. */
+export async function refundFree(store: CounterStore, visitorId: string, ip: string, now = new Date()) {
+  const k = keys(visitorId, ip, utcDayKey(now));
+  await Promise.all([store.decr(k.ip), store.decr(k.site)]);
+}

@@ -20,12 +20,19 @@ export interface CounterStore {
   hsetnx(key: string, field: string, value: string): Promise<boolean>;
   /** Read hash `key` field `field`, null when absent. */
   hget(key: string, field: string): Promise<string | null>;
+  /** Read a string, null when absent. */
+  getString(key: string): Promise<string | null>;
+  /** Write a string with an expiry. */
+  setString(key: string, value: string, ttlSeconds: number): Promise<void>;
+  /** Read and delete in one step (GETDEL), so two callers never both get the value. */
+  takeString(key: string): Promise<string | null>;
 }
 
 class MemoryStore implements CounterStore {
   private n = new Map<string, number>();
   private sets = new Map<string, Set<string>>();
   private hashes = new Map<string, Map<string, string>>();
+  private strings = new Map<string, string>();
   async incr(key: string) {
     const v = (this.n.get(key) ?? 0) + 1;
     this.n.set(key, v);
@@ -61,6 +68,17 @@ class MemoryStore implements CounterStore {
   async hget(key: string, field: string) {
     return this.hashes.get(key)?.get(field) ?? null;
   }
+  async getString(key: string) {
+    return this.strings.get(key) ?? null;
+  }
+  async setString(key: string, value: string) {
+    this.strings.set(key, value);
+  }
+  async takeString(key: string) {
+    const v = this.strings.get(key) ?? null;
+    this.strings.delete(key);
+    return v;
+  }
 }
 
 class RedisStore implements CounterStore {
@@ -92,6 +110,21 @@ class RedisStore implements CounterStore {
     const v = await this.r.hget<string | number>(key, field);
     return v === null || v === undefined ? null : String(v);
   }
+  async getString(key: string) {
+    return asString(await this.r.get<unknown>(key));
+  }
+  async setString(key: string, value: string, ttlSeconds: number) {
+    await this.r.set(key, value, { ex: ttlSeconds });
+  }
+  async takeString(key: string) {
+    return asString(await this.r.getdel<unknown>(key));
+  }
+}
+
+/** The client parses JSON-looking values on read; hand them back as the text that was stored. */
+function asString(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  return typeof v === 'string' ? v : JSON.stringify(v);
 }
 
 let singleton: CounterStore | null = null;

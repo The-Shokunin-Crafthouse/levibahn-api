@@ -66,7 +66,9 @@ test('a locked visitor gets a locked card: neutral names, the study hero only, n
   const [c] = buildCards(['native-mobile-app'], await lib(), { unlocked: false, signer });
   assert.equal(c.kind, 'locked');
   const s = JSON.stringify(c);
-  assert.ok(!s.includes('Sallie Mae'), 'the locked card never names the real employer');
+  // The employer field stays neutral; the locked sentence may name the employer (Levi, 2026-11-30, "B").
+  assert.ok(!('employer' in c) && !('title' in c));
+  assert.equal(c.kind === 'locked' && c.neutralEmployer, 'A national student lender');
   assert.ok(!s.includes(FIXTURE_HIDDEN_NAME));
   assert.ok(c.kind === 'locked' && c.media.src.endsWith('/study-grounds/native-mobile-app.jpg'));
   assert.equal(c.kind === 'locked' && c.unlockPath, '/work/native-mobile-app/');
@@ -143,7 +145,7 @@ test('the catalog names the five components', () => {
 });
 
 test('the contract file holds no record content: every string in it is a name from the contract', () => {
-  const src = readFileSync(new URL('../lib/rich/contract.ts', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+  const src = readFileSync(new URL('../lib/rich/contract.ts', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   const strings = [...src.matchAll(/'([^']*)'/g)].map((m) => m[1]);
   const allowed = new Set<string>([
     ...CATALOG,
@@ -154,7 +156,7 @@ test('the contract file holds no record content: every string in it is a name fr
   ]);
   assert.ok(strings.length > 10);
   for (const s of strings) assert.ok(allowed.has(s), `unexpected string in contract: ${s}`);
-  for (const r of Object.values(FIXTURE.records)) {
+  for (const r of Object.values(FIXTURE.records) as Array<{ title: string; employer: string; line: string }>) {
     for (const v of [r.title, r.employer, r.line]) assert.ok(!src.includes(v));
   }
 });

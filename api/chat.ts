@@ -1,5 +1,7 @@
-// POST /api/chat  { question: string, hp_7f?: string }
-// Streams the answer as plain text. Header x-chat-remaining carries the visitor's
+// POST /api/chat  { question: string, hp_7f?: string, previous?, gate?: string, format?: "rich", reanswer?: true }
+// Streams the answer as plain text. With format "rich" it streams NDJSON events
+// instead (lib/rich/contract.ts): text and link while the answer streams, one
+// cards event after the text, then end. Header x-chat-remaining carries the visitor's
 // remaining questions for the day. 429 with { reason, message } when a cap or the
 // burst limit is hit. 403 for an Origin outside the allowlist.
 //
@@ -8,10 +10,16 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { cleanQuestion } from '../lib/clean.js';
 import { clientIp, corsHeaders, json, originAllowed, preflight, visitorId } from '../lib/http.js';
-import { burst, refund, reserve } from '../lib/limits.js';
+import { gateOpen } from '../lib/gate.js';
+import { loadLibrary } from '../lib/library.js';
+import { burst, refund, refundFree, reserve, reserveFree } from '../lib/limits.js';
 import { adapt } from '../lib/node-adapter.js';
 import { chatParams, type Previous } from '../lib/params.js';
+import { questionHash, recordLast, takeFree } from '../lib/reanswer.js';
 import { RefusalGate } from '../lib/refusal.js';
+import { buildCards, buildLink, envSigner } from '../lib/rich/build.js';
+import type { RichEvent } from '../lib/rich/contract.js';
+import { MarkerScanner, type ScanPart } from '../lib/rich/markers.js';
 import { getStore, storeIsDurable } from '../lib/store.js';
 
 export const config = { supportsResponseStreaming: true };
@@ -62,14 +70,28 @@ export async function handler(request: Request): Promise<Response> {
   let question = '';
   let honeypot = false;
   let previous: Previous | undefined;
+  let gate: unknown;
+  let rich = false;
+  let reanswer = false;
   try {
-    const body = (await request.json()) as { question?: unknown; hp_7f?: unknown; previous?: unknown };
+    const body = (await request.json()) as {
+      question?: unknown;
+      hp_7f?: unknown;
+      previous?: unknown;
+      gate?: unknown;
+      format?: unknown;
+      reanswer?: unknown;
+    };
     question = typeof body.question === 'string' ? cleanQuestion(body.question) : '';
     const p = body.previous as { question?: unknown; answer?: unknown } | null | undefined;
     if (p && typeof p.question === 'string' && typeof p.answer === 'string' && p.question.trim() && p.answer.trim()) {
       previous = { question: p.question, answer: p.answer };
     }
     honeypot = body.hp_7f !== undefined && body.hp_7f !== null && body.hp_7f !== '';
+    gate = body.gate;
+    // Opt-in only. Anything else is today's text/plain stream, which voice reads (plan §3.7).
+    rich = body.format === 'rich';
+    reanswer = body.reanswer === true;
   } catch {
     return json(request, { error: 'bad-json' }, 400);
   }
@@ -79,49 +101,100 @@ export async function handler(request: Request): Promise<Response> {
   const store = getStore();
   const ip = clientIp(request);
   if (!(await burst(store, ip))) return json(request, BURST_BODY, 429);
-  const verdict = await reserve(store, vid, ip);
+  const unlocked = gateOpen(gate);
+  const qhash = questionHash(question);
+  // A right password re-asking the question whose answer held a locked card: free, once (plan §3.7c).
+  const free = reanswer && unlocked && (await takeFree(store, vid, qhash));
+  const verdict = free ? await reserveFree(store, vid, ip) : await reserve(store, vid, ip);
   if (!verdict.ok) {
+    // The free re-answer was not used, so it stays available.
+    if (free) await recordLast(store, vid, qhash, true);
     return json(request, { reason: verdict.reason, message: CAP_MESSAGE[verdict.reason] }, 429, {
       'x-chat-remaining': '0',
     });
   }
 
+  const giveBack = () => (free ? refundFree(store, vid, ip) : refund(store, vid, ip));
+
   const encoder = new TextEncoder();
+  const library = await loadLibrary(store);
 
   let stream: AsyncIterable<StreamEvent>;
   try {
-    stream = openStream(chatParams(question, previous));
+    stream = openStream(chatParams(question, previous, { library, unlocked }));
   } catch {
-    await refund(store, vid, ip);
+    await giveBack();
+    if (free) await recordLast(store, vid, qhash, true);
     return json(request, { error: 'upstream' }, 502);
   }
 
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       let sent = false;
-      const gate = new RefusalGate();
-      const send = (text: string) => {
-        if (!text) return;
-        controller.enqueue(encoder.encode(text));
-        sent = true;
+      let records: string[] = [];
+      const refusal = new RefusalGate();
+      const markers = new MarkerScanner();
+      const event = (e: RichEvent) => controller.enqueue(encoder.encode(JSON.stringify(e) + '\n'));
+      // Plain: link markers become their words and the record line is dropped (plan §3.7).
+      // Rich: the same parts as events; a link key outside the allowlist is its words.
+      const emit = (parts: ScanPart[]) => {
+        for (const p of parts) {
+          if (p.t === 'records') {
+            records = p.ids;
+            continue;
+          }
+          const text = p.t === 'text' ? p.v : p.words;
+          if (!text) continue;
+          sent = true;
+          if (!rich) {
+            controller.enqueue(encoder.encode(text));
+            continue;
+          }
+          const link = p.t === 'link' ? buildLink(p.key, p.words) : null;
+          event(link ? { t: 'link', ...link } : { t: 'text', v: text });
+        }
       };
+      const send = (text: string) => {
+        if (text) emit(markers.push(text));
+      };
+      let interrupted = false;
       try {
-        for await (const event of stream) {
-          if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta' && event.delta.text) {
-            send(gate.push(event.delta.text));
+        for await (const ev of stream) {
+          if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
+            send(refusal.push(ev.delta.text));
             // Off topic: the canned line is out. Leaving the loop aborts the model call.
-            if (gate.closed) break;
+            if (refusal.closed) break;
           }
         }
-        send(gate.end());
+        send(refusal.end());
       } catch {
-        send(gate.end());
+        send(refusal.end());
+        interrupted = true;
+      }
+      emit(markers.end());
+      let lockedShown = false;
+      if (interrupted) {
         // Reported in-band: the status line has already gone out.
-        controller.enqueue(encoder.encode(INTERRUPTED));
+        if (rich) event({ t: 'text', v: INTERRUPTED });
+        else controller.enqueue(encoder.encode(INTERRUPTED));
+      } else if (rich && sent && !refusal.closed) {
+        const cards = buildCards(records, library, { unlocked, signer: envSigner() });
+        lockedShown = cards.some((c) => c.kind === 'locked');
+        if (cards.length) event({ t: 'cards', v: cards });
+      }
+      try {
+        if (sent) await recordLast(store, vid, qhash, lockedShown);
+        else {
+          // No answer byte reached the visitor, so the question does not count (spec 60 §6, §9).
+          // Once any text went out, it stays spent.
+          await giveBack();
+          if (free) await recordLast(store, vid, qhash, true);
+        }
       } finally {
-        // No answer byte reached the visitor, so the question does not count (spec 60 §6, §9).
-        // Once any text went out, it stays spent.
-        if (!sent) await refund(store, vid, ip);
+        if (rich) {
+          const refunded = !sent && !free ? 1 : 0;
+          event({ t: 'end', remaining: verdict.remainingForVisitor + refunded });
+        }
         controller.close();
       }
     },
@@ -130,7 +203,7 @@ export async function handler(request: Request): Promise<Response> {
   return new Response(body, {
     status: 200,
     headers: {
-      'content-type': 'text/plain; charset=utf-8',
+      'content-type': rich ? 'application/x-ndjson; charset=utf-8' : 'text/plain; charset=utf-8',
       'cache-control': 'no-store',
       'x-chat-remaining': String(verdict.remainingForVisitor),
       ...corsHeaders(request),

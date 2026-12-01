@@ -3,6 +3,9 @@
 // by script and prints a table. Exits 1 on any failure.
 //
 // Flags: --only 17,20 runs those cases; --repeat 5 runs each case that many times.
+// --set library runs the library set instead (eval/library-cases.ts): six calls
+// through the real handler against the invented fixture library, in a memory
+// store (never Upstash), graded on the response the client receives.
 // An empty answer prints its stop reason and content block types, so it can be told
 // apart from a refusal.
 //
@@ -24,6 +27,11 @@ function flag(name: string): string | undefined {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
+if (flag('--set') === 'library') {
+  const { runLibrary } = await import('./library-run.js');
+  process.exit(await runLibrary(flag('--only')?.split(',').map(Number)));
+}
+
 const only = flag('--only')?.split(',').map(Number);
 const repeat = Math.max(1, Number(flag('--repeat') ?? 1));
 const cases = CASES.filter((c) => !only || only.includes(c.id)).flatMap((c) => Array.from({ length: repeat }, () => c));
