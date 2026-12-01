@@ -142,3 +142,4 @@ Levi, 2026-11-30: asked for a test of SmartyPants as a hiring manager for a Dire
 77. **The facts-gap grader follows rule 2 (E-20).** Rule 2 (item 60) bans "the facts" in answers, so the grader also accepts "this site has no", "nothing on this site", "no record of" and "can't confirm".
 78. **The library eval fails an answer over four sentences (F-04),** persona rule 5 and design.md §3.
 79. Proof: tests red first (135a086: 3 fail). 195 of 195 green. Eleven plants, each red, then restored. Eval on this head: Levi runs it with the key.
+80. **Rule 5 states the cap (PR 16 eval, 2026-12-01).** Levi's run on PR 16: general 20/20; library 5/6, case 3 failing the new four-sentence grade with five. Rule 5 now ends "Four sentences at most in all, links included and the record line not counted." Test red first, then green. Eval rerun on this head before merge.
