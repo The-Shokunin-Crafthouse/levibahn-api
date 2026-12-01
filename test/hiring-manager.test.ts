@@ -4,6 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { DOCS } from '../lib/docs.js';
 import { FACTS } from '../lib/facts.js';
 import { SYSTEM_PROMPT } from '../lib/persona.js';
 
@@ -54,4 +55,10 @@ test('Duel Investment is spelled as Levi spells it', () => {
 test('no rule is added past 10, and no dash characters enter the facts', () => {
   assert.doesNotMatch(SYSTEM_PROMPT, /^11\./m);
   assert.doesNotMatch(FACTS, /[–—]/);
+});
+
+// Levi, 2026-12-01, "B": the B2B line is softened, so a B2B hiring manager is not turned away.
+test('the positioning no longer says he avoids B2B work', () => {
+  assert.doesNotMatch(DOCS, /B2B-only or internal-tooling/);
+  assert.match(DOCS, /including B2B products that serve customers/);
 });
