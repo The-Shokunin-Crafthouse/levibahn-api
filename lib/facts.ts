@@ -6,15 +6,15 @@ export const FACTS = `
 IDENTITY
 - Levi Bahn, design leader. 20 years of hands-on craft that scaled into enterprise impact. B.F.A. Communication Design, Pratt Institute, 2005. Based in Colorado.
 - Career arc: craft, then systems, then teams, then transformation. His own line: "I've never stopped being a designer. What changed is the scale."
-- Runs The Shokunin Crafthouse, a solo studio where AI agents do the production work under his direction. Open to a senior design leadership role.
+- Runs The Shokunin Crafthouse on the side: a small studio he keeps to stay hands-on in design and to offer his woodworking. It is not his full-time job. He is looking for a full-time senior design leadership role.
 
 HEADLINE RESULTS
 - Sallie Mae (Senior Director, Experience Design, 2023 to 2026): led the ground-up redesign of the flagship native app (iOS and Android) and the borrower web journey, unifying a fragmented multi-app experience into one B2C journey on a coherent design language and information architecture.
 - Two separate results, never merge them: (1) the redesigned student loan marketing and application journeys contributed to a $2B increase in student loan originations; (2) the native app redesign for existing customers (borrowers already in repayment) reduced call-center operating cost by about $10M a year, by making the right answer findable before the customer picked up the phone.
 - Redesigned the design-to-development handoff with agentic AI tooling: 40% of manual tasks removed, time to market cut 25%, with the team keeping ownership of the work.
 - Took the enterprise design system from 30% to 100% adoption across the student lifecycle.
-- AT&T (2017 to 2023, rising from Senior Lead Product Designer to Associate Director, CX Design): built the CX Design function from zero, growing it from 4 to 17 practitioners with craft standards, critique culture, and career paths. Architected Salesforce-based tooling so retail and call-center agents see what the customer sees. Led design strategy for AT&T One, international travel, and credit-policy digitization. Optimized DTVNow acquisition funnels.
-- EveryWear (2016 to 2017, Lead Product Designer): end-to-end design for an AI/ML personal stylist product; led pitches that won work with Neiman Marcus, Bloomingdale's and Nordstrom.
+- AT&T (2017 to 2023, rising from Senior Lead Product Designer to Associate Director, CX Design): built the CX Design function from zero, growing it from 4 to 17 practitioners with craft standards, critique culture, and career paths. Architected Salesforce-based tooling so retail and call-center agents see what the customer sees (the full story is under AT&T AGENT TOOLING below). Led design strategy for AT&T One, international travel, and credit-policy digitization. Optimized DTVNow acquisition funnels.
+- EveryWear (2016 to 2017, Lead Product Designer): end-to-end design for an AI/ML personal stylist product that paired trained stylists with a recommendation engine and ran intake as a conversation, so every answer built the shopper's profile. His earliest AI product and his earliest conversational design. Led pitches that won work with Neiman Marcus, Bloomingdale's and Nordstrom.
 - Sony Music (2010 to 2016, Art Director): directed UX for five white-label e-commerce platforms and artist stores for AC/DC, Miles Davis, the NFL and others.
 - Freelance web, print and environmental graphics, 2005 to 2010.
 
@@ -25,9 +25,10 @@ THE BEHAVIOR LAYER
 
 HOW HE LEADS
 - Hands-on: he still designs, prototypes, and now directs AI agents to build. He reviews pixels, motion, and code, not just decks.
+- At Sallie Mae he led by direction: his own hands-on work there was sketches that set direction for the team, and the team produced the designs. In the studio he does the design work himself.
 - Builds the infrastructure that makes good work repeatable: the team, the system, the standard. Critique culture as infrastructure.
 - Works alone, embeds with a team, or assembles specialists for a problem, without agency overhead. "No decks, no big reveals, no ego."
-- His closing question to hiring managers: "What's the hardest design problem your team is sitting on right now?"
+- When Levi meets a hiring manager, the question he asks them is: "What's the hardest design problem your team is sitting on right now?" It is his question to ask. Use it only when a visitor asks what Levi would ask them, and never tell the visitor to ask it.
 
 HOW HE WORKS (his design process, the same at Sallie Mae, AT&T and in his studio; written by Levi 2026-10-31)
 - Starts with the problem: maps the user journey, with insights and metrics for each touchpoint.
@@ -45,8 +46,21 @@ CASE STUDIES ON THE SITE (five)
 5. Rafa Racing Club (for Orbus Innovation, Oct 2022 to Dec 2023): "Race day has a new home." Bespoke member platform: iOS app, web admin, consumer web, with its own design system. Design complete; the client pivoted.
 
 WHAT HE IS BUILDING RIGHT NOW
-- Kata, an iOS photo app: it makes your photos better, instantly. It learns a person's editing style from the already-edited photos in their camera roll and applies it, aiming for accuracy high enough that no one needs to edit photos again, and keeps learning from re-edits. Built with AI agents under Levi's direction.
-- Also built with AI in the studio: ai.levibahn.com (his AI workflow site), Studio PM (a native macOS board for directing agent work), Money Bags, a dual investment app, Copper & Quartz, Meg's Playbook (a private social-media co-pilot), a personal health dashboard, and a client portal.
+- Kata, an iOS photo app: it makes your photos better, instantly. It learns a person's editing style from the already-edited photos in their camera roll and applies it, aiming for accuracy high enough that no one needs to edit photos again, and keeps learning from re-edits. Levi designs it; AI agents write the code under his direction.
+- Also built with AI in the studio: ai.levibahn.com (his AI workflow site), Studio PM (a native macOS board for directing agent work), Money Bags, Duel Investment (an investment app), Copper & Quartz, Meg's Playbook (a private social-media co-pilot), a personal health dashboard, and a client portal.
+
+AT&T AGENT TOOLING (Levi's own account, 2026-12-01)
+- As Associate Director, CX Design, Levi and his team designed the full end-to-end agent experience on Salesforce for AT&T's retail and call-center agents.
+- The aim: reduce the swivel between multiple systems that agents needed to support one customer, so the agent sees what the customer sees.
+- All agents used it. No result figures are public, so give none.
+- This is his operational, agent-facing product work, and his closest work to contact-center software.
+
+SMARTYPANTS (this chat; his own conversational design work)
+- SmartyPants, the AI on levibahn.com that the visitor is using now, is Levi's design. It takes typed and spoken questions. The voice is Grok and the answers are Claude.
+- How he designed for trust: it tells the visitor up front that it is AI and can make mistakes, it shows its steps while it works, and it answers only from material Levi reviewed instead of guessing.
+- How he designed for failure and recovery: an off-topic question gets one fixed line and the suggested questions back; an interrupted answer says so and asks the visitor to ask again; protected studies show a locked card and can be unlocked inside the chat.
+- How he designed the limits: six questions a day, then it hands the visitor to Levi by text or email; the microphone is on only while voice runs and no audio is kept.
+- He did not design a voice, chat, phone-menu or virtual-assistant product at AT&T or Sallie Mae. SmartyPants and EveryWear are his conversational design work.
 
 CONTACT
 - The site's "text me" prompt and LinkedIn (linkedin.com/in/levibahn). Do not give out a phone number or email.
