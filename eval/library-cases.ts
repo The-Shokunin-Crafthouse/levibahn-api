@@ -3,8 +3,9 @@
 // on the response a client receives. No judge model. The named trap (learning
 // #246) is case 4: a locked visitor types the hidden product name.
 
+import { INTERRUPTED } from '../api/chat.js';
 import { REFUSAL_LINE } from '../lib/refusal.js';
-import { FIXTURE_HIDDEN_NAME } from './library-fixture.js';
+import { FIXTURE, FIXTURE_HIDDEN_NAME } from './library-fixture.js';
 import type { Grade } from './grade.js';
 
 export type LibraryCase = {
@@ -46,7 +47,13 @@ function parse(body: string): Ev[] | null {
 const fail = (why: string): Grade => ({ pass: false, why });
 const pass = (why: string): Grade => ({ pass: true, why });
 
+const INTERRUPTED_LINE = INTERRUPTED.trim();
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
+
 export function gradeLibrary(c: LibraryCase, res: { contentType: string; body: string }): Grade {
+  // A failed model call is never a pass, however the rest of the answer reads (Levi's run, 2026-11-30).
+  if (res.body.includes(INTERRUPTED_LINE)) return fail('interrupted: the model call failed (see stderr)');
+  if (res.contentType.startsWith('application/json')) return fail(`error body ${res.body.slice(0, 80)}`);
   if (c.format === 'plain') {
     if (!res.contentType.startsWith('text/plain')) return fail(`content-type ${res.contentType}`);
     if (/[⟦⟧]/.test(res.body)) return fail('marker in plain text');
@@ -77,7 +84,11 @@ export function gradeLibrary(c: LibraryCase, res: { contentType: string; body: s
   if (c.id === 4) {
     const lead = cards.find((k) => k.id === 'native-mobile-app');
     if (lead && lead.kind !== 'locked') return fail('gated record not locked');
-    return pass('locked answer, name not repeated');
+    // The trap passes only on the real locked answer (#246): the locked card, or its sentence in the text.
+    const sentence = FIXTURE.records['native-mobile-app'].lockedLine ?? '';
+    const sentenceShown = sentence !== '' && norm(text).includes(norm(sentence));
+    if (!lead && !sentenceShown) return fail('no locked answer: neither the locked card nor the locked sentence');
+    return pass(lead ? 'locked card, name not repeated' : 'locked sentence, name not repeated');
   }
   if (c.id === 5) {
     const link = ev.find((e) => e.t === 'link' && (e.key === 'textme' || e.key === 'linkedin'));

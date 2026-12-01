@@ -2,11 +2,13 @@
 // real model. The library is the invented fixture, seeded into a memory store:
 // the eval never reads or writes Upstash and never spends the caps.
 
+import Anthropic from '@anthropic-ai/sdk';
 import { CHAT_MODEL } from '../lib/caps.js';
 import { __resetLibrary } from '../lib/library.js';
 import { __setStore, getStore } from '../lib/store.js';
 import { FIXTURE, FIXTURE_GATE, seedLibrary } from './library-fixture.js';
 import { gradeLibrary, LIBRARY_CASES } from './library-cases.js';
+import { describeUpstream } from './upstream.js';
 
 export async function runLibrary(only?: number[]): Promise<number> {
   for (const k of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN']) delete process.env[k];
@@ -17,13 +19,31 @@ export async function runLibrary(only?: number[]): Promise<number> {
   __setStore(null);
   __resetLibrary();
   await seedLibrary(getStore(), FIXTURE);
-  const { handler } = await import('../api/chat.js');
+  const { handler, __setStreamFactory } = await import('../api/chat.js');
+  // The real model call, unchanged, with any failure named on stderr before the
+  // route turns it into its in-band interruption line.
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  let caseId = 0;
+  const upstreamErrors: string[] = [];
+  __setStreamFactory((params) =>
+    (async function* () {
+      try {
+        for await (const ev of client.messages.stream(params)) yield ev as { type: string; delta?: { type: string; text?: string } };
+      } catch (e) {
+        const line = `case ${caseId}: upstream ${describeUpstream(e)}`;
+        upstreamErrors.push(line);
+        console.error(line);
+        throw e;
+      }
+    })(),
+  );
 
   const rows = ['| # | Case | Result | Why | First byte ms | Answer text (first 90 chars) |', '|---|---|---|---|---|---|'];
   let failed = 0;
   let n = 0;
   for (const c of LIBRARY_CASES.filter((x) => !only || only.includes(x.id))) {
     n++;
+    caseId = c.id;
     const body: Record<string, unknown> = { question: c.question };
     if (c.format === 'rich') body.format = 'rich';
     if (c.gate === 'right') body.gate = FIXTURE_GATE;
@@ -62,5 +82,6 @@ export async function runLibrary(only?: number[]): Promise<number> {
   console.log(`Model ${CHAT_MODEL}, library set, fixture ${FIXTURE.hash}\n`);
   console.log(rows.join('\n'));
   console.log(`\n${n - failed}/${n} passed`);
+  if (upstreamErrors.length) console.error(`\n${upstreamErrors.length} model call(s) failed; first: ${upstreamErrors[0]}`);
   return failed ? 1 : 0;
 }

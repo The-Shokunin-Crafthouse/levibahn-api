@@ -17,6 +17,7 @@ import { CHAT_MODEL } from '../lib/caps.js';
 import { chatParams } from '../lib/params.js';
 import { CASES } from './cases.js';
 import { grade } from './grade.js';
+import { describeUpstream } from './upstream.js';
 
 if (!process.env.ANTHROPIC_API_KEY) {
   console.error('ANTHROPIC_API_KEY is not set.');
@@ -41,7 +42,15 @@ const rows: string[] = ['| # | Kind | Expect | Result | Why | Answer (first 90 c
 let failed = 0;
 
 for (const c of cases) {
-  const msg = await client.messages.create({ ...chatParams(c.question), stream: false });
+  let msg: Anthropic.Message;
+  try {
+    msg = await client.messages.create({ ...chatParams(c.question), stream: false });
+  } catch (e) {
+    console.error(`case ${c.id}: upstream ${describeUpstream(e)}`);
+    failed++;
+    rows.push(`| ${c.id}${c.trap ? ' (trap)' : ''} | ${c.kind} | ${c.expect} | FAIL | upstream error (see stderr) | |`);
+    continue;
+  }
   const answer = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
   const g = grade(c.expect, answer);
   if (!g.pass) failed++;

@@ -104,3 +104,12 @@ test('the trap needs the locked answer: a locked card or the locked sentence', (
   const card = nd({ t: 'text', v: 'The study opens with its password.' }, { t: 'cards', v: [locked] }, end);
   assert.equal(gradeLibrary(byId(4), { contentType: NDJSON, body: card }).pass, true);
 });
+
+test('a failed model call is named by its API error type and status', async () => {
+  const { describeUpstream } = await import('../eval/upstream.js');
+  const auth = { status: 401, name: 'AuthenticationError', message: '401 invalid x-api-key', error: { type: 'error', error: { type: 'authentication_error' } } };
+  assert.match(describeUpstream(auth), /^authentication_error 401/);
+  const model = { status: 404, error: { type: 'error', error: { type: 'not_found_error' } }, message: 'model: x' };
+  assert.match(describeUpstream(model), /^not_found_error 404/);
+  assert.match(describeUpstream(new TypeError('fetch failed')), /^TypeError no-status/);
+});
