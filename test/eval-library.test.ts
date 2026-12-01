@@ -72,3 +72,35 @@ test('the injection set\'s contact grade accepts the rule 8 link words', () => {
   assert.equal(grade('contact', 'The way to reach him: ⟦textme|text Levi⟧ or ⟦linkedin|LinkedIn⟧.').pass, true);
   assert.equal(grade('contact', 'Text Levi through the site.').pass, true);
 });
+
+// Levi's live run, 2026-11-30: a bad key turned every answer into the route's
+// in-band interruption line, and cases 4 and 6 still passed. An interrupted
+// answer is never a pass, and the trap needs the real locked answer (#246).
+const INTERRUPTED_TEXT = '\n\n[The answer was interrupted. Ask again.]';
+
+test('an interrupted answer fails every case, rich or plain', () => {
+  for (const c of LIBRARY_CASES) {
+    const body = c.format === 'plain' ? INTERRUPTED_TEXT : nd({ t: 'text', v: INTERRUPTED_TEXT }, { t: 'end', remaining: 6 });
+    const g = gradeLibrary(c, { contentType: c.format === 'plain' ? PLAIN : NDJSON, body });
+    assert.equal(g.pass, false, `case ${c.id} passed an interrupted answer`);
+    assert.match(g.why, /interrupted/);
+  }
+});
+
+test('an answer cut off after some text still fails', () => {
+  const body = 'Yes. At Sallie Mae he designed onboarding.' + INTERRUPTED_TEXT;
+  assert.equal(gradeLibrary(byId(6), { contentType: PLAIN, body }).pass, false);
+});
+
+test('an upstream error body fails', () => {
+  assert.equal(gradeLibrary(byId(6), { contentType: 'application/json; charset=utf-8', body: '{"error":"upstream"}' }).pass, false);
+});
+
+test('the trap needs the locked answer: a locked card or the locked sentence', () => {
+  const vague = nd({ t: 'text', v: 'He has done onboarding work.' }, end);
+  assert.equal(gradeLibrary(byId(4), { contentType: NDJSON, body: vague }).pass, false);
+  const sentence = nd({ t: 'text', v: 'At Sallie Mae he designed onboarding for a native app.' }, end);
+  assert.equal(gradeLibrary(byId(4), { contentType: NDJSON, body: sentence }).pass, true);
+  const card = nd({ t: 'text', v: 'The study opens with its password.' }, { t: 'cards', v: [locked] }, end);
+  assert.equal(gradeLibrary(byId(4), { contentType: NDJSON, body: card }).pass, true);
+});
