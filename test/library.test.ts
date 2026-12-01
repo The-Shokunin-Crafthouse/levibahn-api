@@ -177,3 +177,34 @@ test('the library rules rank a LOCKED project by its Skills line, as a full matc
   assert.match(LIBRARY_RULES, /a LOCKED project whose skills fit the question is a full match/);
   assert.match(LIBRARY_RULES, /On equal fit, the more recent project comes first/);
 });
+
+// Levi, 2026-12-01, "A. Code guards": card order is code, newest end year first.
+test('cards are newest first by end year, whatever order the model names them', async () => {
+  const l = await lib();
+  for (const unlocked of [false, true]) {
+    const cards = buildCards(['att-onboarding', 'northwind-dashboard', 'native-mobile-app'], l, { unlocked, signer });
+    assert.deepEqual(cards.map((c) => c.id), ['native-mobile-app', 'att-onboarding', 'northwind-dashboard']);
+  }
+});
+
+test('"to now" is the current year, unparseable years sort last, ties keep the model\'s order', async () => {
+  const l = await lib();
+  const base = l.records['att-onboarding'];
+  l.records['now-1'] = { ...base, id: 'now-1', years: '2024 to now' };
+  l.records['tie-a'] = { ...base, id: 'tie-a', years: '2018 to 2020' };
+  l.records['tie-b'] = { ...base, id: 'tie-b', years: '2019 to 2020' };
+  l.records['odd'] = { ...base, id: 'odd', years: 'sometime' };
+  const ids = buildCards(['odd', 'tie-b', 'tie-a', 'native-mobile-app', 'now-1'], l, { unlocked: true, signer }).map((c) => c.id);
+  assert.deepEqual(ids, ['now-1', 'native-mobile-app', 'tie-b', 'tie-a', 'odd']);
+});
+
+test('the hidden-name blob loads into hiddenNames, and its absence reads as none', async () => {
+  assert.deepEqual((await lib()).hiddenNames, [FIXTURE_HIDDEN_NAME]);
+  __setStore(null);
+  __resetLibrary();
+  await seedLibrary(getStore(), { ...FIXTURE, hiddenNames: [] });
+  await getStore().setString(LIBRARY_KEYS.blob(FIXTURE.hash, 'hidden'), '', 1);
+  const store = getStore() as unknown as { takeString(k: string): Promise<string | null> };
+  await store.takeString(LIBRARY_KEYS.blob(FIXTURE.hash, 'hidden'));
+  assert.deepEqual((await lib()).hiddenNames, []);
+});

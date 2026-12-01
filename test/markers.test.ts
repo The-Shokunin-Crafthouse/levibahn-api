@@ -71,3 +71,11 @@ test('plainText gives what the no-format path sends: link words, no record line'
     'Yes. Text Levi or LinkedIn.',
   );
 });
+
+// Levi's re-run, case 2: no cards. Entries show ids in square brackets, so a
+// record line may carry them that way; ids are cleaned before lookup.
+test('record ids are cleaned of brackets, quotes and case', () => {
+  assert.deepEqual(run(['⟦records:[Native-Mobile-App], "att-onboarding" ,⟧']), [
+    { t: 'records', ids: ['native-mobile-app', 'att-onboarding'] },
+  ]);
+});

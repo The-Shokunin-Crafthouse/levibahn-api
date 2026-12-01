@@ -237,3 +237,26 @@ test('the free re-answer is refused when the site cap is spent', async () => {
   assert.equal(res.status, 429);
   assert.equal(((await res.json()) as { reason: string }).reason, 'site');
 });
+
+// ---- the hidden-name scrub (Levi, 2026-12-01, "A. Code guards") ----
+
+test('locked, rich: a hidden name in the answer, even split, becomes the neutral title', async () => {
+  script = ['About the Lu', 'men app: ⟦page:/work/native-mobile-app/|the Lumen study⟧.\n⟦records:native-mobile-app⟧'];
+  const ev = await events(await ask({ question: 'Tell me about Lumen onboarding.', format: 'rich' }));
+  const all = JSON.stringify(ev);
+  assert.ok(!all.includes(FIXTURE_HIDDEN_NAME));
+  assert.ok(all.includes('Flagship native app app'));
+  assert.equal(ev.find((e) => e.t === 'link')?.words, 'the Flagship native app study');
+});
+
+test('locked, plain: the voice path is scrubbed too', async () => {
+  script = ['The LUMEN', ' app.'];
+  const body = await (await ask({ question: Q })).text();
+  assert.equal(body, 'The Flagship native app app.');
+});
+
+test('unlocked: hidden names pass through', async () => {
+  script = ['The Lumen app.'];
+  const body = await (await ask({ question: Q, gate: FIXTURE_GATE })).text();
+  assert.equal(body, 'The Lumen app.');
+});
