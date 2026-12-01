@@ -6,7 +6,7 @@
 // library text. The model's own line, when present, always wins. buildCards
 // still decides what each record may show (locked stays locked).
 import type { Library } from '../library.js';
-import { endYear } from './build.js';
+import { endYear } from './years.js';
 
 /** At most this many records, as the records line rule allows. */
 export const FALLBACK_MAX = 4;

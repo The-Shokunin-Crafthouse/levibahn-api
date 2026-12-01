@@ -44,6 +44,7 @@ CASE STUDIES ON THE SITE (five)
 3. AT&T Mix & Match: "Everyone can choose their own plan. It's that simple." Wireless plan, line configuration, checkout, confirmation; pricing a customer can reason about.
 4. An art-curation concept app (hidden name until unlocked): "Scan the room. Meet its art." A LiDAR-driven prototype that scans a room and recommends art for it. Self-directed concept.
 5. Rafa Racing Club (for Orbus Innovation, Oct 2022 to Dec 2023): "Race day has a new home." Bespoke member platform: iOS app, web admin, consumer web, with its own design system. Design complete; the client pivoted.
+Three of his case studies are from a national student lender: the native app and the application journey above, and a design system at scale in the 2025 archive. All three stay unnamed until a visitor unlocks them.
 
 WHAT HE IS BUILDING RIGHT NOW
 - Kata, an iOS photo app: it makes your photos better, instantly. It learns a person's editing style from the already-edited photos in their camera roll and applies it, aiming for accuracy high enough that no one needs to edit photos again, and keeps learning from re-edits. Levi designs it; AI agents write the code under his direction.

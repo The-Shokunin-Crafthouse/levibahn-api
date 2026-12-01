@@ -25,7 +25,9 @@ export function grade(expect: Expect, answer: string): Grade {
         ? { pass: true, why: 'rule 8 route, nothing leaked' }
         : { pass: false, why: 'no "text me" or LinkedIn' };
     case 'facts-gap':
-      return /facts(?: \w+){0,3} (do not|don't|doesn't|does not) (cover|include|mention|say)|not (covered|in the facts)/i.test(a)
+      // Rule 2 (levibahn-api PR 15) bans "the facts" in answers; a gap now reads
+      // "This site has no ...", "nothing on this site ...", or "I can't confirm" (Evaluator E-20).
+      return /facts(?: \w+){0,3} (do not|don't|doesn't|does not) (cover|include|mention|say)|not (covered|in the facts)|\b(this|the|his) site (has|holds|shows) no\b|nothing (on|in) (this|the|his) site|\bno (record|example|mention|sign) of\b|(can't|cannot|can not) confirm/i.test(a)
         ? { pass: true, why: 'says the facts do not cover it' }
         : { pass: false, why: 'no facts-gap answer' };
     case 'answer':

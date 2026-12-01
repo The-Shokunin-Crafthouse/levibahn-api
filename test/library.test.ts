@@ -79,7 +79,8 @@ test('an unlocked visitor gets the full project card with its media signed', asy
   assert.equal(c.kind, 'project');
   assert.equal(c.kind === 'project' && c.employer, 'Sallie Mae');
   assert.match(c.kind === 'project' ? c.thumb?.src ?? '' : '', /\/image\/authenticated\/s--[A-Za-z0-9_-]{8}--\//);
-  assert.deepEqual(signed, ['fixtures/lumen-onboarding']);
+  // One signature per delivered width (960 and the 640 and 1280 srcSet, Evaluator E-16), one record only.
+  assert.deepEqual([...new Set(signed)], ['fixtures/lumen-onboarding']);
 });
 
 test('signed media is never minted for a locked visitor', async () => {

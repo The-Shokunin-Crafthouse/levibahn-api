@@ -5,32 +5,37 @@ import { createHash } from 'node:crypto';
 import { SITE_PAGES } from '../site.generated.js';
 import type { Library } from '../library.js';
 import type { Card, InlineLink, MediaFrame, ProjectCard } from './contract.js';
+import { matchingIds, orderIds } from './order.js';
+export { endYear } from './years.js';
 
 const SITE = 'https://levibahn.com';
 
 /** Cinema frame, 2.39:1 (`media/cinema`), with format and quality chosen per browser (learning #343). */
-export const MEDIA_TRANSFORM = 'c_fill,ar_2.39,g_auto,w_960,f_auto,q_auto';
+export const mediaTransform = (width = 960) => `c_fill,ar_2.39,g_auto,w_${width},f_auto,q_auto`;
+export const MEDIA_TRANSFORM = mediaTransform(960);
 const FRAME = { width: 960, height: 402 };
+/** The srcSet widths (portfolio-site design.md §15.1, Evaluator E-16): a 614 frame at 1x and 2x. */
+export const SRCSET_WIDTHS = [640, 1280] as const;
 
 /** Public Cloudinary delivery. */
-export function deliveryUrl(cloud: string, publicId: string): string {
-  return `https://res.cloudinary.com/${cloud}/image/upload/${MEDIA_TRANSFORM}/${publicId}`;
+export function deliveryUrl(cloud: string, publicId: string, width = 960): string {
+  return `https://res.cloudinary.com/${cloud}/image/upload/${mediaTransform(width)}/${publicId}`;
 }
 
 /**
  * Signed delivery for a `type: authenticated` asset (plan §3.9, learning #79):
  * the first 8 characters of base64url(sha1("<transform>/<public id>" + secret)).
  */
-export function signedUrl(cloud: string, secret: string, publicId: string): string {
-  const toSign = `${MEDIA_TRANSFORM}/${publicId}`;
+export function signedUrl(cloud: string, secret: string, publicId: string, width = 960): string {
+  const toSign = `${mediaTransform(width)}/${publicId}`;
   const sig = createHash('sha1').update(toSign + secret).digest('base64url').slice(0, 8);
   return `https://res.cloudinary.com/${cloud}/image/authenticated/s--${sig}--/${toSign}`;
 }
 
 /** Mints media URLs. `signed` is called only for an unlocked visitor (learning #78). */
 export interface MediaSigner {
-  public(publicId: string): string | null;
-  signed(publicId: string): string | null;
+  public(publicId: string, width?: number): string | null;
+  signed(publicId: string, width?: number): string | null;
 }
 
 /** From the environment. Without a cloud name no media is sent; without the secret no gated media is. */
@@ -38,13 +43,13 @@ export function envSigner(): MediaSigner {
   const cloud = process.env.CLOUDINARY_CLOUD_NAME;
   const secret = process.env.CLOUDINARY_API_SECRET;
   return {
-    public: (id) => (cloud ? deliveryUrl(cloud, id) : null),
-    signed: (id) => (cloud && secret ? signedUrl(cloud, secret, id) : null),
+    public: (id, w) => (cloud ? deliveryUrl(cloud, id, w) : null),
+    signed: (id, w) => (cloud && secret ? signedUrl(cloud, secret, id, w) : null),
   };
 }
 
-function frame(src: string, alt: string): MediaFrame {
-  return { kind: 'media', src, alt, ...FRAME };
+function frame(src: string, alt: string, srcSet?: string): MediaFrame {
+  return srcSet ? { kind: 'media', src, alt, ...FRAME, srcSet } : { kind: 'media', src, alt, ...FRAME };
 }
 
 /**
@@ -52,11 +57,11 @@ function frame(src: string, alt: string): MediaFrame {
  * dropped; an after-unlock record becomes a locked card unless the visitor is
  * unlocked; after-unlock media is signed, and only for an unlocked visitor.
  */
-export function buildCards(ids: string[], lib: Library | null, opts: { unlocked: boolean; signer: MediaSigner }): Card[] {
+export function buildCards(ids: string[], lib: Library | null, opts: { unlocked: boolean; signer: MediaSigner; question?: string }): Card[] {
   if (!lib) return [];
   const out: Card[] = [];
   const seen = new Set<string>();
-  for (const id of byEndYear(ids, lib)) {
+  for (const id of orderIds(matchingIds(ids, lib, opts.question), lib)) {
     const r = Object.hasOwn(lib.records, id) ? lib.records[id] : undefined;
     if (!r || seen.has(id)) continue;
     seen.add(id);
@@ -93,32 +98,19 @@ export function buildCards(ids: string[], lib: Library | null, opts: { unlocked:
   return out;
 }
 
-/** End year of "2023 to 2026" (2026) or "2024 to now" (this year); anything else sorts last. */
-export function endYear(years: string, now = new Date()): number {
-  const t = years.trim();
-  if (/^\d{4} to now$/.test(t)) return now.getUTCFullYear();
-  const m = /^\d{4} to (\d{4})$/.exec(t);
-  return m ? Number(m[1]) : Number.NEGATIVE_INFINITY;
-}
-
-/**
- * Card order is code (Levi, 2026-12-01, "A. Code guards"): newest end year first.
- * The sort is stable, so equal years keep the model's order.
- */
-function byEndYear(ids: string[], lib: Library): string[] {
-  const year = (id: string) => (Object.hasOwn(lib.records, id) ? endYear(lib.records[id].years) : Number.NEGATIVE_INFINITY);
-  return ids
-    .map((id, i) => ({ id, i, y: year(id) }))
-    .sort((a, b) => (b.y === a.y ? a.i - b.i : b.y > a.y ? 1 : -1))
-    .map((x) => x.id);
-}
 
 function firstMedia(media: Library['records'][string]['media'], opts: { unlocked: boolean; signer: MediaSigner }) {
   for (const m of media) {
-    let src: string | null = null;
-    if (m.privacy === 'public') src = opts.signer.public(m.publicId);
-    else if (m.privacy === 'after-unlock' && opts.unlocked) src = opts.signer.signed(m.publicId);
-    if (src) return frame(src, m.alt);
+    const mint =
+      m.privacy === 'public'
+        ? (w?: number) => opts.signer.public(m.publicId, w)
+        : m.privacy === 'after-unlock' && opts.unlocked
+          ? (w?: number) => opts.signer.signed(m.publicId, w)
+          : null;
+    const src = mint?.(960) ?? null;
+    if (!src || !mint) continue;
+    const set = SRCSET_WIDTHS.map((w) => mint(w)).filter((u): u is string => !!u);
+    return frame(src, m.alt, set.length === SRCSET_WIDTHS.length ? set.map((u, i) => `${u} ${SRCSET_WIDTHS[i]}w`).join(', ') : undefined);
   }
   return undefined;
 }
@@ -129,10 +121,12 @@ export const SITE_PATHS: ReadonlySet<string> = new Set(
 );
 
 const LINKEDIN = 'https://www.linkedin.com/in/levibahn/';
+/** Evaluator E-14: the text route itself when TEXT_ME_HREF is unset, never the home page. */
+const TEXT_ME = 'sms:+17173195104';
 
 /** Drops any key outside the allowlist: textme, linkedin, or page:<path> on the site map. */
 export function buildLink(key: string, words: string): InlineLink | null {
-  if (key === 'textme') return { key, words, href: process.env.TEXT_ME_HREF || `${SITE}/` };
+  if (key === 'textme') return { key, words, href: process.env.TEXT_ME_HREF || TEXT_ME };
   if (key === 'linkedin') return { key, words, href: LINKEDIN };
   if (key.startsWith('page:')) {
     const path = key.slice('page:'.length);
