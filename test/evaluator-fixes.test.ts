@@ -182,3 +182,8 @@ test('F-04: persona rule 5 states four sentences at most, the record line not co
   const { SYSTEM_PROMPT } = await import('../lib/persona.js');
   assert.match(SYSTEM_PROMPT, /5\. [^\n]*Four sentences at most in all, links included and the record line not counted\./);
 });
+
+test('F-04: the library rules repeat the cap next to the answer', async () => {
+  const { LIBRARY_RULES } = await import('../lib/library.js');
+  assert.match(LIBRARY_RULES, /- Two to four sentences in all, links included; the record line is not a sentence\. When a project is LOCKED, its locked sentence counts as one of the four\./);
+});
