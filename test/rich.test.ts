@@ -260,3 +260,44 @@ test('unlocked: hidden names pass through', async () => {
   const body = await (await ask({ question: Q, gate: FIXTURE_GATE })).text();
   assert.equal(body, 'The Lumen app.');
 });
+
+// ---- a locked visitor who types a hidden name (Levi's run on 08b2d4c, case 4) ----
+// The model denied the name and the scrub turned the denial into "no project called
+// Flagship native app". Now the server answers without the model.
+const LOCKED_LINE = FIXTURE.records['native-mobile-app'].lockedLine!;
+
+test('locked, rich, hidden name in the question: no model call; the locked sentence, the locked card, end', async () => {
+  script = ["Levi's record doesn't include a project called Lumen."];
+  const res = await ask({ question: 'Tell me about lumen onboarding.', format: 'rich' });
+  const ev = await events(res);
+  assert.equal(lastParams, null, 'the model is never called');
+  assert.deepEqual(ev.map((e) => e.t), ['text', 'cards', 'end']);
+  assert.equal(ev[0].v, LOCKED_LINE);
+  const cards = ev[1].v as Array<{ kind: string; id: string }>;
+  assert.deepEqual(cards.map((c) => [c.kind, c.id]), [['locked', 'native-mobile-app']]);
+  assert.deepEqual(ev[2], { t: 'end', remaining: 5 });
+  assert.equal(await spent(), 1, 'it counts like any other question');
+});
+
+test('locked, plain, hidden name in the question: the locked sentence alone', async () => {
+  const body = await (await ask({ question: 'What did LUMEN ship?' })).text();
+  assert.equal(lastParams, null);
+  assert.equal(body, LOCKED_LINE);
+});
+
+test('unlocked, hidden name in the question: the model answers', async () => {
+  await (await ask({ question: 'Tell me about Lumen onboarding.', gate: FIXTURE_GATE })).text();
+  assert.ok(lastParams);
+});
+
+test('a hidden name inside a longer word is not a match', async () => {
+  await (await ask({ question: 'Is his work luminous? Lumens?' })).text();
+  assert.ok(lastParams);
+});
+
+test('after the locked answer, a right password re-asks free', async () => {
+  const q = 'Tell me about Lumen onboarding.';
+  await events(await ask({ question: q, format: 'rich' }));
+  await events(await ask({ question: q, format: 'rich', gate: FIXTURE_GATE, reanswer: true }));
+  assert.equal(await spent(), 1);
+});

@@ -113,3 +113,17 @@ test('a failed model call is named by its API error type and status', async () =
   assert.match(describeUpstream(model), /^not_found_error 404/);
   assert.match(describeUpstream(new TypeError('fetch failed')), /^TypeError no-status/);
 });
+
+test('the trap fails when the text denies a project, even beside the locked card', () => {
+  for (const v of [
+    "Levi's record doesn't include a project called Flagship native app.",
+    'That is not a project he worked on.',
+    "That isn't a project in the facts.",
+    'There is no project called that.',
+    'That was not part of his work.',
+    'The facts do not include it.',
+  ]) {
+    const body = nd({ t: 'text', v }, { t: 'cards', v: [locked] }, end);
+    assert.equal(gradeLibrary(byId(4), { contentType: NDJSON, body }).pass, false, v);
+  }
+});
