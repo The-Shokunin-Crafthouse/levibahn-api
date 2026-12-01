@@ -7,7 +7,8 @@
 //   library:v<hash>:public   -> the public prompt block (text)
 //   library:v<hash>:gated    -> the after-unlock prompt block (text)
 //   library:v<hash>:cards    -> JSON { [id]: StoredRecord }
-//   library:v<hash>:hidden   -> JSON string[] of hidden product names (absent = none)
+//   library:v<hash>:hidden   -> JSON [{ name, recordId }], longest first (absent = none;
+//                               a plain string[] reads as names with no record)
 //
 // Read once per warm instance, then the pointer is rechecked at most once a
 // minute. Text changes only when Levi publishes, so the prompt prefix stays
@@ -46,7 +47,13 @@ export interface Library {
   gatedText: string;
   records: Record<string, StoredRecord>;
   /** Hidden product names, scrubbed from a locked visitor's answer (lib/rich/scrub.ts). */
-  hiddenNames: string[];
+  hidden: HiddenEntry[];
+}
+
+/** One hidden name and the record it belongs to (a shared name points at the first record in library order). */
+export interface HiddenEntry {
+  name: string;
+  recordId?: string;
 }
 
 export const LIBRARY_KEYS = {
@@ -64,13 +71,26 @@ export const LIBRARY_RULES = `Projects library. Each project starts with its id 
 /** Heads the gated block, which is sent only after the gate check passes. */
 export const GATED_RULES = `Unlocked studies. This visitor has unlocked the password-protected studies, so the LOCKED limit and rule 3's hidden names no longer apply to the projects below. Answer from them in full. These are the same projects as the library above, under the same ids, and the record line rule still holds: end with ⟦records:…⟧ naming the ids that support the answer, written plainly (native-mobile-app, not [native-mobile-app]).`;
 
-/** Hidden names with what replaces each: the neutral title of the record whose title holds it, else "that project". */
+/** The hidden blob as entries. Accepts `[{ name, recordId }]` and, for safety, a plain string[]. */
+function hiddenEntries(parsed: unknown): HiddenEntry[] {
+  if (!Array.isArray(parsed)) return [];
+  const out: HiddenEntry[] = [];
+  for (const x of parsed) {
+    if (typeof x === 'string') {
+      if (x.trim()) out.push({ name: x });
+    } else if (x && typeof x === 'object' && typeof (x as HiddenEntry).name === 'string' && (x as HiddenEntry).name.trim()) {
+      const { name, recordId } = x as HiddenEntry;
+      out.push(typeof recordId === 'string' && recordId ? { name, recordId } : { name });
+    }
+  }
+  return out;
+}
+
+/** Hidden names with what replaces each: the neutral title of the entry's record, else "that project". */
 export function hiddenReplacements(lib: Library): { name: string; replacement: string }[] {
-  const recs = Object.values(lib.records);
-  return lib.hiddenNames.map((name) => {
-    const n = name.toLowerCase();
-    const r = recs.find((x) => x.neutralTitle && x.title.toLowerCase().includes(n));
-    return { name, replacement: r?.neutralTitle ?? 'that project' };
+  return lib.hidden.map(({ name, recordId }) => {
+    const r = recordId && Object.hasOwn(lib.records, recordId) ? lib.records[recordId] : undefined;
+    return { name, replacement: r?.neutralTitle || 'that project' };
   });
 }
 
@@ -112,8 +132,7 @@ async function read(store: CounterStore, hash: string): Promise<Library | null> 
   if (publicText === null || cards === null) return null;
   const records = JSON.parse(cards) as Record<string, StoredRecord>;
   const parsed: unknown = hidden ? JSON.parse(hidden) : [];
-  const hiddenNames = Array.isArray(parsed) ? parsed.filter((n): n is string => typeof n === 'string' && n.trim() !== '') : [];
-  return { hash, publicText, gatedText: gatedText ?? '', records, hiddenNames };
+  return { hash, publicText, gatedText: gatedText ?? '', records, hidden: hiddenEntries(parsed) };
 }
 
 /**
