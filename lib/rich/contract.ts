@@ -22,6 +22,8 @@ export interface MediaFrame {
   width: number;
   height: number;
   caption?: string;
+  /** Delivery URLs at 640 and 1280 with width descriptors (Evaluator E-16). */
+  srcSet?: string;
 }
 
 /** A public record, or an after-unlock record for an unlocked visitor. */
@@ -65,7 +67,7 @@ export interface InlineLink {
 export const CATALOG_FIELDS: Record<Card['kind'] | MediaFrame['kind'], readonly string[]> = {
   project: ['kind', 'id', 'title', 'employer', 'years', 'role', 'line', 'caseStudyPath', 'thumb'],
   locked: ['kind', 'id', 'neutralTitle', 'neutralEmployer', 'years', 'role', 'lockedLine', 'media', 'unlockPath'],
-  media: ['kind', 'src', 'alt', 'width', 'height', 'caption'],
+  media: ['kind', 'src', 'alt', 'width', 'height', 'caption', 'srcSet'],
 };
 
 export const LINK_FIELDS: readonly string[] = ['key', 'words', 'href'];

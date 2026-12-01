@@ -89,6 +89,8 @@ export async function runLibrary(only?: number[]): Promise<number> {
       : text;
     const cell = shown.replace(/\s+/g, ' ').replace(/\|/g, '\\|').slice(0, 90);
     rows.push(`| ${c.id}${c.trap ? ' (trap)' : ''} | ${c.name} | ${g.pass ? 'PASS' : 'FAIL'} | ${g.why} | ${firstByte} | ${cell} |`);
+    // A failure shows the whole answer, so the next run can say why (PR 16, 2026-12-01).
+    if (!g.pass) console.error(`case ${c.id} full answer: ${shown.replace(/\s+/g, ' ')}`);
   }
   console.log(`Model ${CHAT_MODEL}, library set, fixture ${FIXTURE.hash}\n`);
   console.log(rows.join('\n'));

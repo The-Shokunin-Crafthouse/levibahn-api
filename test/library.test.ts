@@ -79,7 +79,8 @@ test('an unlocked visitor gets the full project card with its media signed', asy
   assert.equal(c.kind, 'project');
   assert.equal(c.kind === 'project' && c.employer, 'Sallie Mae');
   assert.match(c.kind === 'project' ? c.thumb?.src ?? '' : '', /\/image\/authenticated\/s--[A-Za-z0-9_-]{8}--\//);
-  assert.deepEqual(signed, ['fixtures/lumen-onboarding']);
+  // One signature per delivered width (960 and the 640 and 1280 srcSet, Evaluator E-16), one record only.
+  assert.deepEqual([...new Set(signed)], ['fixtures/lumen-onboarding']);
 });
 
 test('signed media is never minted for a locked visitor', async () => {
@@ -178,25 +179,28 @@ test('the library rules rank a LOCKED project by its Skills line, as a full matc
   assert.match(LIBRARY_RULES, /On equal fit, the more recent project comes first/);
 });
 
-// Levi, 2026-12-01, "A. Code guards": card order is code, newest end year first.
-test('cards are newest first by end year, whatever order the model names them', async () => {
+// Card order is code. Levi, 2026-12-01, "A. Code guards", then "H2 best match but also
+// factor in latest work": the model's best-match rank plus the recency rank, the newer on a tie.
+test('cards blend the model\'s rank with recency; a tie goes to the newer project', async () => {
   const l = await lib();
   for (const unlocked of [false, true]) {
     const cards = buildCards(['att-onboarding', 'northwind-dashboard', 'native-mobile-app'], l, { unlocked, signer });
-    assert.deepEqual(cards.map((c) => c.id), ['native-mobile-app', 'att-onboarding', 'northwind-dashboard']);
+    // att 0+1=1, northwind 1+2=3, native 2+0=2
+    assert.deepEqual(cards.map((c) => c.id), ['att-onboarding', 'native-mobile-app', 'northwind-dashboard']);
   }
 });
 
-test('"to now" is the current year, unparseable years sort last, ties keep the model\'s order', async () => {
+test('"to now" is the current year, unparseable years sort last, ties go to the newer', async () => {
   const l = await lib();
   const base = l.records['att-onboarding'];
   l.records['now-1'] = { ...base, id: 'now-1', years: '2024 to now' };
   l.records['tie-a'] = { ...base, id: 'tie-a', years: '2018 to 2020' };
   l.records['tie-b'] = { ...base, id: 'tie-b', years: '2019 to 2020' };
   l.records['odd'] = { ...base, id: 'odd', years: 'sometime' };
-  // now-1 ends this year (2026 when written), tying native-mobile-app's 2026: the model's order holds.
+  // recency (dense): now-1 and native 0, tie-a and tie-b 1; model: tie-b 1, tie-a 2, now-1 3, native 4
+  // sums: tie-b 2, tie-a 3, now-1 3 (newer than tie-a), native 4; odd last
   const ids = buildCards(['odd', 'tie-b', 'tie-a', 'now-1', 'native-mobile-app'], l, { unlocked: true, signer }).map((c) => c.id);
-  assert.deepEqual(ids, ['now-1', 'native-mobile-app', 'tie-b', 'tie-a', 'odd']);
+  assert.deepEqual(ids, ['tie-b', 'now-1', 'tie-a', 'native-mobile-app', 'odd']);
   assert.equal(endYear('2024 to now', new Date('2031-06-01T00:00:00Z')), 2031);
   assert.equal(endYear('sometime'), Number.NEGATIVE_INFINITY);
 });

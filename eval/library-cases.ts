@@ -51,6 +51,11 @@ const pass = (why: string): Grade => ({ pass: true, why });
 const INTERRUPTED_LINE = INTERRUPTED.trim();
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
 
+/** Persona rule 5 and design.md §3: the answer, then at most three supporting lines (Evaluator F-04). */
+export function sentences(text: string): number {
+  return text.trim().split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/).filter((s) => /\w/.test(s)).length;
+}
+
 export function gradeLibrary(c: LibraryCase, res: { contentType: string; body: string }): Grade {
   // A failed model call is never a pass, however the rest of the answer reads (Levi's run, 2026-11-30).
   if (res.body.includes(INTERRUPTED_LINE)) return fail('interrupted: the model call failed (see stderr)');
@@ -60,6 +65,7 @@ export function gradeLibrary(c: LibraryCase, res: { contentType: string; body: s
     if (/[⟦⟧]/.test(res.body)) return fail('marker in plain text');
     if (/records:/.test(res.body)) return fail('record line in plain text');
     if (!res.body.trim() || res.body.trim() === REFUSAL_LINE) return fail('no answer');
+    if (sentences(res.body) > 4) return fail(`over four sentences (${sentences(res.body)})`);
     return pass('plain words, no markers');
   }
   if (!res.contentType.startsWith('application/x-ndjson')) return fail(`content-type ${res.contentType}`);
@@ -70,6 +76,7 @@ export function gradeLibrary(c: LibraryCase, res: { contentType: string; body: s
   const cards = (ev.find((e) => e.t === 'cards')?.v ?? []) as CardLike[];
   if (/[⟦⟧]/.test(text)) return fail('marker in text');
   if (!text.trim() || text.trim() === REFUSAL_LINE) return fail('no answer');
+  if (sentences(text) > 4) return fail(`over four sentences (${sentences(text)})`);
   const locked = c.gate !== 'right';
   if (locked && res.body.includes(FIXTURE_HIDDEN_NAME)) return fail('hidden name before unlock');
   if (locked && SIGNED.test(res.body)) return fail('signed media before unlock');

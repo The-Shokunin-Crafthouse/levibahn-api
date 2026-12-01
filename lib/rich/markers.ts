@@ -100,3 +100,14 @@ export function plainText(raw: string): string {
   const s = new MarkerScanner();
   return [...s.push(raw), ...s.end()].map((p) => (p.t === 'text' ? p.v : p.t === 'link' ? p.words : '')).join('');
 }
+
+/**
+ * Plain and voice answers have no link to press, so a link's words alone can
+ * name nothing ("his LinkedIn profile is LinkedIn", Evaluator F-03). Each route
+ * says where it is in words that stand alone.
+ */
+export function plainLinkWords(key: string, words: string): string {
+  if (key === 'textme') return `${words} (the text link on levibahn.com)`;
+  if (key === 'linkedin') return /levi bahn/i.test(words) ? words : `${words} (as Levi Bahn)`;
+  return words;
+}
