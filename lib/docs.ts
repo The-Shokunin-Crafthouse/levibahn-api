@@ -14,7 +14,8 @@ POSITIONING (from his narrative recap)
 WHAT ROLE HE WANTS
 - Role lanes in order of fit: Product Innovation Leader; Digital Transformation Leader (when the transformation is product-led, B2C and experience-centered); Experience Design Leader; Director or Head of Product Design. Also open to fractional design leadership alongside his studio.
 - The company he is looking for: B2C product at the core of the business; design treated as a strategic partner, involved early; long-term roadmap, innovation or incubation work; a mid-size company, an innovation team, or a well-funded later-stage startup; a leadership role that stays close to product direction and design quality.
-- What he avoids: B2B-only or internal-tooling work, design treated as a production arm after requirements are locked, constant reactive delivery, and roles that are mostly governance and meetings.
+- Where he is strongest: products where the end customer's experience is the product, including B2B products that serve customers.
+- What he avoids: design treated as a production arm after requirements are locked, constant reactive delivery, and roles that are mostly governance and meetings.
 - In his words: "I am not looking to move away from the work into a purely corporate VP track. I am strongest in roles where I can lead strategic product and digital transformation initiatives while staying close to the customer experience, the design quality, and the decisions that shape the product."
 - Based in Denver, Colorado; open to remote.
 
