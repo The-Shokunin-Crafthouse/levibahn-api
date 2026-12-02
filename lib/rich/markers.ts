@@ -14,6 +14,21 @@ export type ScanPart =
 
 const OPEN = '⟦';
 const CLOSE = '⟧';
+/**
+ * The record line as the model sometimes writes it, in plain angle brackets
+ * (live answer, 2026-12-01). Only this exact opening counts, so an ordinary
+ * "<" is text.
+ */
+const ALT_OPEN = '<records:';
+const ALT_CLOSE = '>';
+
+/** How much of the end of `s` could be the start of ALT_OPEN (0 when none). */
+function altPrefixTail(s: string): number {
+  for (let k = Math.min(ALT_OPEN.length - 1, s.length); k > 0; k--) {
+    if (s.endsWith(ALT_OPEN.slice(0, k))) return k;
+  }
+  return 0;
+}
 
 /** Longest marker body held. A bracket that does not close within it was never a marker. */
 export const MAX_MARKER_CHARS = 400;
@@ -28,19 +43,24 @@ export class MarkerScanner {
     this.held += chunk;
     const out: ScanPart[] = [];
     for (;;) {
-      const start = this.held.indexOf(OPEN);
+      const a = this.held.indexOf(OPEN);
+      const b = this.held.indexOf(ALT_OPEN);
+      const start = a === -1 ? b : b === -1 ? a : Math.min(a, b);
       if (start === -1) {
-        this.text(out, this.held);
-        this.held = '';
+        // Hold only a tail that could still become "<records:".
+        const keep = altPrefixTail(this.held);
+        this.text(out, this.held.slice(0, this.held.length - keep));
+        this.held = keep ? this.held.slice(-keep) : '';
         return out;
       }
       if (start > 0) this.text(out, this.held.slice(0, start));
       this.held = this.held.slice(start);
-      const end = this.held.indexOf(CLOSE);
+      const alt = this.held.startsWith(ALT_OPEN);
+      const end = this.held.indexOf(alt ? ALT_CLOSE : CLOSE);
       if (end === -1) {
         if (this.held.length <= MAX_MARKER_CHARS) return out; // still inside a marker: hold it
         // Never a marker: release the bracket as text and scan on after it.
-        this.text(out, OPEN);
+        this.text(out, this.held[0]);
         this.held = this.held.slice(1);
         continue;
       }
@@ -57,8 +77,10 @@ export class MarkerScanner {
   /** An unclosed marker at the end of the stream is dropped, never shown. A held break is sent. */
   end(): ScanPart[] {
     const out: ScanPart[] = [];
+    // A held tail that only began to look like "<records:" was ordinary text.
+    const tail = this.held && ALT_OPEN.startsWith(this.held) && this.held !== ALT_OPEN ? this.held : '';
     this.held = '';
-    this.flushBreak(out);
+    this.flushBreak(out, tail);
     return out;
   }
 
