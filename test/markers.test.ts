@@ -79,3 +79,26 @@ test('record ids are cleaned of brackets, quotes and case', () => {
     { t: 'records', ids: ['native-mobile-app', 'att-onboarding'] },
   ]);
 });
+
+// Levi's hiring-manager re-test, 2026-12-01: a live answer ended on the line
+// "<records:exclusive-racing-club,att-omnichannel,everywear>". The model wrote the
+// record line in plain angle brackets, so the visitor read it and the cards came
+// from the fallback. That form is now read as the record line too.
+test('a record line in plain angle brackets is read as the record line, never shown', () => {
+  assert.deepEqual(run(['He did.\n\n', '<records:att-omnichannel,everywear>']), [
+    { t: 'text', v: 'He did.' },
+    { t: 'records', ids: ['att-omnichannel', 'everywear'] },
+  ]);
+});
+
+test('an angle-bracket record line split across chunks is still held', () => {
+  assert.deepEqual(run(['Yes.\n<rec', 'ords:a-1', ',b-2>']), [
+    { t: 'text', v: 'Yes.' },
+    { t: 'records', ids: ['a-1', 'b-2'] },
+  ]);
+});
+
+test('an ordinary less-than sign still passes as text', () => {
+  assert.equal(plainText('LCP < 2.5s and CLS <0.1, he said.'), 'LCP < 2.5s and CLS <0.1, he said.');
+  assert.equal(plainText('ends on <'), 'ends on <');
+});

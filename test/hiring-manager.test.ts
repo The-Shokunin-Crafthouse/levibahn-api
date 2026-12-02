@@ -62,3 +62,9 @@ test('the positioning no longer says he avoids B2B work', () => {
   assert.doesNotMatch(DOCS, /B2B-only or internal-tooling/);
   assert.match(DOCS, /including B2B products that serve customers/);
 });
+
+// Re-test, 2026-12-01: the model repeated rule 2's sample sentence word for word, once unasked.
+test('rule 2 carries no sample sentence for the model to repeat', () => {
+  assert.doesNotMatch(SYSTEM_PROMPT, /This site has no shipped voice product of his/);
+  assert.match(SYSTEM_PROMPT, /only when the visitor asked about that kind of work/);
+});
