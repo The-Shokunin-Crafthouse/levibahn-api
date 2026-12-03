@@ -25,6 +25,7 @@ THE BEHAVIOR LAYER
 
 HOW HE LEADS
 - Hands-on: he still designs, prototypes, and now directs AI agents to build. He reviews pixels, motion, and code, not just decks.
+- His own design work, by employer (Levi, 2026-12-03). At Sony Music and EveryWear he designed all of the work himself. At AT&T he designed, himself: the Mix and Match plans page and buy flow, the DIRECTV NOW buy flow, the iPhone prototype of the international travel purchase flow, the DIRECTV Year in Review recap, and a white paper on eSIM that he wrote and illustrated. The project library says what he did on each.
 - At Sallie Mae he led by direction: his own hands-on work there was sketches that set direction for the team, and the team produced the designs. In the studio he does the design work himself.
 - Builds the infrastructure that makes good work repeatable: the team, the system, the standard. Critique culture as infrastructure.
 - Works alone, embeds with a team, or assembles specialists for a problem, without agency overhead. "No decks, no big reveals, no ego."
