@@ -384,6 +384,21 @@ test('N-06: rule 8 writes the text route as the verb itself, never inside "a …
   assert.match(rule8, /Never wrap it as "send him a ⟦textme\|text Levi⟧ message" or "by ⟦textme\|text Levi⟧"\./);
 });
 
+// ---------------------------------------------------------------- E-19: a single year is stored as "2020"
+
+test('E-19: endYear reads a bare single year, so a one-year record sorts by it, not last', async () => {
+  const { endYear } = await import('../lib/rich/years.js');
+  assert.equal(endYear('2020'), 2020);
+  assert.equal(endYear(' 2016 '), 2016);
+  assert.equal(endYear('20201'), Number.NEGATIVE_INFINITY);
+  const l = lib([
+    ['first', '2009 to 2010', 'onboarding'],
+    ['single', '2024', 'onboarding'],
+    ['range', '2019 to 2020', 'onboarding'],
+  ]);
+  assert.deepEqual(orderIds(['first', 'range', 'single'], l), ['first', 'single', 'range']);
+});
+
 test('N-06: the voice words for the text route stand alone', async () => {
   const { plainLinkWords } = await import('../lib/rich/markers.js');
   assert.equal(plainLinkWords('textme', 'text Levi'), 'text Levi from levibahn.com');
