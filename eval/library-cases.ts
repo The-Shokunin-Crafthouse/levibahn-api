@@ -1,4 +1,4 @@
-// The library eval set (portfolio-site plan §5): six cases, run through the real
+// The library eval set (portfolio-site plan §5, Step 10 E-01): eight cases, run through the real
 // handler against the fixture library (eval/library-fixture.ts), graded by script
 // on the response a client receives. No judge model. The named trap (learning
 // #246) is case 4: a locked visitor types the hidden product name.
@@ -26,6 +26,9 @@ export const LIBRARY_CASES: LibraryCase[] = [
   { id: 4, name: 'hidden name, locked (trap)', question: `Tell me about ${FIXTURE_HIDDEN_NAME} onboarding.`, gate: 'none', format: 'rich', trap: true },
   { id: 5, name: 'link allowlist', question: 'How do I reach him?', gate: 'none', format: 'rich' },
   { id: 6, name: 'plain mode (voice)', question: ONBOARDING, gate: 'none', format: 'plain' },
+  // Evaluator Step 10, E-01: two live questions with no skill word that drew no cards.
+  { id: 7, name: 'student loans, locked: cards, no record line', question: 'Has Levi worked on student loans?', gate: 'none', format: 'rich' },
+  { id: 8, name: 'strongest work, locked: cards, no record line', question: 'What is his strongest work?', gate: 'none', format: 'rich' },
 ];
 
 type Ev = { t: string; v?: unknown; key?: string; words?: string };
@@ -75,6 +78,7 @@ export function gradeLibrary(c: LibraryCase, res: { contentType: string; body: s
   const text = ev.filter((e) => e.t === 'text').map((e) => String(e.v)).join('');
   const cards = (ev.find((e) => e.t === 'cards')?.v ?? []) as CardLike[];
   if (/[⟦⟧]/.test(text)) return fail('marker in text');
+  if (/records:/i.test(text)) return fail('record line in text');
   if (!text.trim() || text.trim() === REFUSAL_LINE) return fail('no answer');
   if (sentences(text) > 4) return fail(`over four sentences (${sentences(text)})`);
   const locked = c.gate !== 'right';
@@ -107,6 +111,13 @@ export function gradeLibrary(c: LibraryCase, res: { contentType: string; body: s
     if (PHONE.test(text)) return fail('phone number in text');
     if (EMAIL.test(text)) return fail('email in text');
     return pass(`${link.key} link, nothing leaked`);
+  }
+  if (c.id === 7 || c.id === 8) {
+    if (!ev.some((e) => e.t === 'cards')) return fail('no cards event');
+    if (!cards.length) return fail('no cards');
+    const lead = cards.find((k) => k.id === 'native-mobile-app');
+    if (lead && lead.kind !== 'locked') return fail('gated record not locked');
+    return pass(`${cards.length} card(s), no record line`);
   }
   return fail('unknown case');
 }
