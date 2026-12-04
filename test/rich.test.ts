@@ -70,8 +70,8 @@ test('no format: text/plain, link words in place, no markers, no record line', a
   const body = await res.text();
   assert.ok(!body.includes('⟦') && !body.includes('⟧'));
   assert.ok(!body.includes('records'));
-  // Evaluator F-03: each route names itself in words that stand alone.
-  assert.ok(body.includes('To talk it through, text Levi (the text link on levibahn.com) or find him on LinkedIn (as Levi Bahn).'));
+  // Evaluator F-03, Step 10 N-06: each route names itself in words that stand alone.
+  assert.ok(body.includes('To talk it through, text Levi from levibahn.com or find him on LinkedIn (as Levi Bahn).'));
   assert.ok(body.endsWith('(as Levi Bahn).'), 'the line break before the record line is gone');
 });
 

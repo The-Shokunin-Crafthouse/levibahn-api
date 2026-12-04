@@ -73,3 +73,48 @@ export function fallbackRecords(question: string, lib: Library): string[] {
     .slice(0, FALLBACK_MAX)
     .map((x) => x.id);
 }
+
+const NAME_STOP = new Set(['the', 'and', 'for', 'with', 'from', 'into', 'his', 'its']);
+
+/** The words of a record name a match needs: lowercase, three letters or more, no filler. */
+function nameTokens(name: string): string[] {
+  return name.toLowerCase().split(/[^a-z0-9&]+/).filter((w) => w.length >= 3 && !NAME_STOP.has(w));
+}
+
+/**
+ * Where in the answer every word of `name` appears (a plural or "-s" form counts),
+ * as the first such word's offset, or -1 when any word is missing.
+ */
+function namePosition(words: Array<{ w: string; at: number }>, name: string): number {
+  const tokens = nameTokens(name);
+  if (!tokens.length) return -1;
+  let first = Number.POSITIVE_INFINITY;
+  for (const t of tokens) {
+    const hit = words.find(({ w }) => w === t || (w.startsWith(t) && w.length - t.length <= 2));
+    if (!hit) return -1;
+    first = Math.min(first, hit.at);
+  }
+  return first;
+}
+
+/**
+ * Records the answer itself names (Evaluator Step 10, E-01): for an answer that
+ * came with no usable records line to a question with no skill word ("What is
+ * his strongest work?"). A record is named when every word of its title, its
+ * neutral title or one of its hidden names is in the answer. First named first,
+ * at most FALLBACK_MAX. buildCards still decides what each may show.
+ */
+export function namedRecords(answer: string, lib: Library): string[] {
+  const words = [...answer.toLowerCase().matchAll(/[a-z0-9&]+/g)].map((m) => ({ w: m[0], at: m.index ?? 0 }));
+  const hits: Array<{ id: string; at: number; i: number }> = [];
+  let i = 0;
+  for (const [id, r] of Object.entries(lib.records)) {
+    const names = [r.title, r.neutralTitle ?? '', ...lib.hidden.filter((h) => h.recordId === id).map((h) => h.name)];
+    const at = Math.min(...names.map((n) => namePosition(words, n)).map((p) => (p < 0 ? Number.POSITIVE_INFINITY : p)));
+    if (Number.isFinite(at)) hits.push({ id, at, i: i++ });
+  }
+  return hits
+    .sort((a, b) => a.at - b.at || a.i - b.i)
+    .slice(0, FALLBACK_MAX)
+    .map((h) => h.id);
+}

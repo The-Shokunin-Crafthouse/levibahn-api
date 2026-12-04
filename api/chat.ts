@@ -18,7 +18,7 @@ import { chatParams, type Previous } from '../lib/params.js';
 import { questionHash, recordLast, takeFree } from '../lib/reanswer.js';
 import { RefusalGate } from '../lib/refusal.js';
 import { buildCards, buildLink, envSigner } from '../lib/rich/build.js';
-import { fallbackRecords } from '../lib/rich/fallback.js';
+import { fallbackRecords, namedRecords } from '../lib/rich/fallback.js';
 import { plainLinkWords } from '../lib/rich/markers.js';
 import type { RichEvent } from '../lib/rich/contract.js';
 import { MarkerScanner, type ScanPart } from '../lib/rich/markers.js';
@@ -155,6 +155,8 @@ export async function handler(request: Request): Promise<Response> {
     async start(controller) {
       let sent = false;
       let records: string[] = [];
+      /** The answer as the model wrote it, before the scrub; read only to pick fallback cards. */
+      let answer = '';
       const refusal = new RefusalGate();
       const markers = new MarkerScanner();
       const event = (e: RichEvent) => controller.enqueue(encoder.encode(JSON.stringify(e) + '\n'));
@@ -175,6 +177,7 @@ export async function handler(request: Request): Promise<Response> {
             records = p.ids;
             continue;
           }
+          answer += p.t === 'text' ? p.v : p.words;
           if (p.t === 'text') {
             writeText(scrub.push(p.v));
             continue;
@@ -214,8 +217,15 @@ export async function handler(request: Request): Promise<Response> {
         if (rich) event({ t: 'text', v: INTERRUPTED });
         else controller.enqueue(encoder.encode(INTERRUPTED));
       } else if (rich && sent && !refusal.closed) {
-        // No records line from the model: the route picks them (Levi, 2026-12-01, lib/rich/fallback.ts).
-        const ids = records.length || !library ? records : fallbackRecords(question, library);
+        // No usable records line from the model: the route picks them (Levi, 2026-12-01,
+        // lib/rich/fallback.ts), from the question's skill words, else from the records
+        // the answer names (Evaluator Step 10, E-01). A line of only unknown ids is no line.
+        const usable = library ? records.filter((id) => Object.hasOwn(library.records, id)) : records;
+        let ids = usable;
+        if (!usable.length && library) {
+          ids = fallbackRecords(question, library);
+          if (!ids.length) ids = namedRecords(answer, library);
+        }
         const cards = buildCards(ids, library, { unlocked, signer: envSigner(), question });
         lockedShown = cards.some((c) => c.kind === 'locked');
         if (cards.length) event({ t: 'cards', v: cards });

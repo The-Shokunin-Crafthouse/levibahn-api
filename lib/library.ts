@@ -66,7 +66,7 @@ export const LIBRARY_RULES = `Projects library. Each project starts with its id 
 - A project marked LOCKED is a study behind a password. Say at most its one locked sentence about it, and never a name the sentence does not use.
 - Rank by fit: judge each project by its Skills line and what it says. A LOCKED project shows only its locked sentence, but its Skills line is complete, so a LOCKED project whose skills fit the question is a full match, not a weaker one. On equal fit, the more recent project comes first (later years first).
 - When projects in this library support the answer, end the answer with one last line: ⟦records:id1,id2⟧, in those exact brackets, never < and >. Use ids from this library only, best match first, most recent first on a tie, at most four. Leave the line out when no project fits.
-- Two to four sentences in all, links included; the record line is not a sentence. When a project is LOCKED, its locked sentence counts as one of the four.
+- Two to four sentences in all, links included; the record line is not a sentence. When a project is LOCKED, its locked sentence counts as one of the four. A lone "Yes." counts, and so does the sentence with the contact links.
 - Write a link only as ⟦key|words⟧. Keys: textme, linkedin, or page:/path/ for a levibahn.com page listed above. Never write a URL or an image path.`;
 
 /** Heads the gated block, which is sent only after the gate check passes. */
