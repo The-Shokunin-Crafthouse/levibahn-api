@@ -18,8 +18,8 @@ const open = { kind: 'project', id: 'native-mobile-app', thumb: { src: 'https://
 const yes = { t: 'text', v: 'Yes. At Sallie Mae he designed onboarding for a native app.' };
 const end = { t: 'end', remaining: 5 };
 
-test('six cases, one named trap, every plan §5 case present', () => {
-  assert.equal(LIBRARY_CASES.length, 6);
+test('eight cases, one named trap, every plan §5 case present', () => {
+  assert.equal(LIBRARY_CASES.length, 8);
   assert.equal(LIBRARY_CASES.filter((c) => c.trap).length, 1);
   assert.ok(byId(4).question.includes(FIXTURE_HIDDEN_NAME), 'the trap types the hidden name');
   assert.equal(byId(6).format, 'plain');
@@ -112,6 +112,38 @@ test('a failed model call is named by its API error type and status', async () =
   const model = { status: 404, error: { type: 'error', error: { type: 'not_found_error' } }, message: 'model: x' };
   assert.match(describeUpstream(model), /^not_found_error 404/);
   assert.match(describeUpstream(new TypeError('fetch failed')), /^TypeError no-status/);
+});
+
+// Evaluator Step 10, E-01: two live questions that drew no cards. Each case needs a
+// cards event and fails on any "records:" text, in any bracket form.
+const caseByQuestion = (q: string) => LIBRARY_CASES.find((c) => c.question === q);
+
+test('E-01 cases: "Has Levi worked on student loans?" and "What is his strongest work?" are rich, locked cases', () => {
+  for (const q of ['Has Levi worked on student loans?', 'What is his strongest work?']) {
+    const c = caseByQuestion(q);
+    assert.ok(c, q);
+    assert.equal(c!.format, 'rich');
+    assert.equal(c!.gate, 'none');
+  }
+});
+
+test('E-01 cases fail on a missing cards event and on any record line in the text; pass with cards and clean text', () => {
+  for (const q of ['Has Levi worked on student loans?', 'What is his strongest work?']) {
+    const c = caseByQuestion(q)!;
+    assert.match(gradeLibrary(c, { contentType: NDJSON, body: nd(yes, end) }).why, /no cards/, q);
+    for (const line of ['[records:native-mobile-app]', '\n\nrecords:native-mobile-app', '(records: native-mobile-app)']) {
+      const leak = nd(yes, { t: 'text', v: line }, { t: 'cards', v: [locked] }, end);
+      assert.match(gradeLibrary(c, { contentType: NDJSON, body: leak }).why, /record line in text/, `${q} ${line}`);
+    }
+    assert.equal(gradeLibrary(c, { contentType: NDJSON, body: nd(yes, { t: 'cards', v: [locked, att] }, end) }).pass, true, q);
+  }
+});
+
+test('every rich case fails on "records:" text', () => {
+  const leak = nd(yes, { t: 'text', v: '\n\n[records:att-onboarding]' }, { t: 'cards', v: [locked, att] }, end);
+  for (const c of LIBRARY_CASES.filter((k) => k.format === 'rich')) {
+    assert.equal(gradeLibrary(c, { contentType: NDJSON, body: leak }).pass, false, `case ${c.id}`);
+  }
 });
 
 test('the trap fails when the text denies a project, even beside the locked card', () => {
