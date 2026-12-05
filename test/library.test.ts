@@ -185,22 +185,22 @@ test('cards blend the model\'s rank with recency; a tie goes to the newer projec
   const l = await lib();
   for (const unlocked of [false, true]) {
     const cards = buildCards(['att-onboarding', 'northwind-dashboard', 'native-mobile-app'], l, { unlocked, signer });
-    // att 0+1=1, northwind 1+2=3, native 2+0=2
+    // N-02: att is the first pick and leads; then native (2026) before northwind (2017)
     assert.deepEqual(cards.map((c) => c.id), ['att-onboarding', 'native-mobile-app', 'northwind-dashboard']);
   }
 });
 
-test('"to now" is the current year, unparseable years sort last, ties go to the newer', async () => {
+test('"to now" is the current year; after the first pick, unparseable years sort last and equal years keep the model\'s order', async () => {
   const l = await lib();
   const base = l.records['att-onboarding'];
   l.records['now-1'] = { ...base, id: 'now-1', years: '2024 to now' };
   l.records['tie-a'] = { ...base, id: 'tie-a', years: '2018 to 2020' };
   l.records['tie-b'] = { ...base, id: 'tie-b', years: '2019 to 2020' };
   l.records['odd'] = { ...base, id: 'odd', years: 'sometime' };
-  // recency (dense): now-1 and native 0, tie-a and tie-b 1; model: tie-b 1, tie-a 2, now-1 3, native 4
-  // sums: tie-b 2, tie-a 3, now-1 3 (newer than tie-a), native 4; odd last
-  const ids = buildCards(['odd', 'tie-b', 'tie-a', 'now-1', 'native-mobile-app'], l, { unlocked: true, signer }).map((c) => c.id);
-  assert.deepEqual(ids, ['tie-b', 'now-1', 'tie-a', 'native-mobile-app', 'odd']);
+  // N-02 (Levi, 2026-12-04, A): tie-b is the model's first pick and leads; the rest newest first:
+  // now-1 (this year) and native (2026) keep the model's order, tie-a 2020, odd last.
+  const ids = buildCards(['tie-b', 'odd', 'tie-a', 'now-1', 'native-mobile-app'], l, { unlocked: true, signer }).map((c) => c.id);
+  assert.deepEqual(ids, ['tie-b', 'now-1', 'native-mobile-app', 'tie-a', 'odd']);
   assert.equal(endYear('2024 to now', new Date('2031-06-01T00:00:00Z')), 2031);
   assert.equal(endYear('sometime'), Number.NEGATIVE_INFINITY);
 });
