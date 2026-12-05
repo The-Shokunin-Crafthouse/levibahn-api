@@ -4,7 +4,7 @@ Two functions, deployed as the Vercel project `levibahn-api` from this public re
 
 | Route | What it does |
 |---|---|
-| `POST /api/chat` | Streams a Claude answer about Levi's design work. Caps: 6 per visitor per day, 12 per IP per day, 150 site-wide per day (`lib/caps.ts`). |
+| `POST /api/chat` | Streams a Claude answer about Levi's design work. Caps: 6 per visitor per day, 12 per IP per day, 150 site-wide per day (`lib/caps.ts`). Plain text by default; `format: "rich"` streams NDJSON events from the catalog in `lib/rich/contract.ts`. `gate` unlocks the gated library block; `reanswer: true` re-asks free once after a locked card (decisions 40 to 51). |
 | `GET/POST /api/poll` | The notification screen's guess poll. One vote per visitor; returns live percentages. |
 
 ## What runs where

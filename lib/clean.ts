@@ -11,6 +11,11 @@ const CONTROLS = /[\u0000-\u001f\u007f-\u009f]/g;
 const INVISIBLE = /[\u200b-\u200d\u2060\ufeff\u202a-\u202e\u2066-\u2069]/g;
 
 export function cleanQuestion(raw: string): string {
+  return cleanText(raw, CAPS.maxQuestionChars);
+}
+
+/** The same steps with any cap, for text that is not a question (a previous answer). */
+export function cleanText(raw: string, max: number): string {
   const s = raw
     .replace(LINE_BREAKS, ' ')
     .normalize('NFKC')
@@ -19,5 +24,5 @@ export function cleanQuestion(raw: string): string {
     .replace(/\s+/g, ' ')
     .trim();
   // Cap by code point so a pasted emoji is never split into a lone surrogate.
-  return Array.from(s).slice(0, CAPS.maxQuestionChars).join('').trim();
+  return Array.from(s).slice(0, max).join('').trim();
 }

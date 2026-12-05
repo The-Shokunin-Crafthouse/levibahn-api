@@ -43,3 +43,18 @@ test('the system prompt carries the positioning docs, without recruiter contacts
   assert.match(SYSTEM_PROMPT, /craft-driven Product Innovation and Digital Transformation leader/);
   assert.doesNotMatch(SYSTEM_PROMPT, /\(\d{3}\) \d{3}-\d{4}/);
 });
+
+// Plan §3.8: rule 8 puts contact in the sentence as a link marker, never an address.
+test('rule 8 writes contact as a link marker and never a number, email or URL', () => {
+  assert.ok(SYSTEM_PROMPT.includes('⟦textme|text Levi⟧'));
+  assert.ok(SYSTEM_PROMPT.includes('⟦linkedin|LinkedIn⟧'));
+  assert.match(SYSTEM_PROMPT, /Never write a phone number, an email or a URL/);
+  assert.doesNotMatch(SYSTEM_PROMPT, /say the site's "text me" prompt or LinkedIn is the way/);
+});
+
+// Levi, 2026-12-01, "A. Code guards": rule 11 is reverted; the hidden-name scrub
+// and the card order are code (lib/rich/scrub.ts, lib/rich/build.ts).
+test('rule 1 keeps main\'s wording and there is no rule 11', () => {
+  assert.match(SYSTEM_PROMPT, /Rule 8 comes before this rule\./);
+  assert.doesNotMatch(SYSTEM_PROMPT, /^11\./m);
+});
