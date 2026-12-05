@@ -68,3 +68,14 @@ test('rule 2 carries no sample sentence for the model to repeat', () => {
   assert.doesNotMatch(SYSTEM_PROMPT, /This site has no shipped voice product of his/);
   assert.match(SYSTEM_PROMPT, /only when the visitor asked about that kind of work/);
 });
+
+// Levi, 2026-12-03, on the hands-on answer still grading B: "i already wrote a whole
+// list of stuff i designed at AT&T, earlier i design everything in my portfolio, all
+// the work from Sony Music and everywear". The library held it; the facts never pointed at it.
+test('the hands-on facts name his own design work at AT&T, EveryWear and Sony Music', () => {
+  assert.match(FACTS, /At Sony Music and EveryWear he designed all of the work himself/);
+  assert.match(FACTS, /Mix and Match/);
+  assert.match(FACTS, /DIRECTV NOW buy flow/);
+  assert.match(FACTS, /Year in Review/);
+  assert.match(SYSTEM_PROMPT, /name at least two things he designed himself/);
+});
