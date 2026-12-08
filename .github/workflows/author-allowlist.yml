@@ -35,7 +35,7 @@ jobs:
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           case "$AUTHOR" in
-            "ShokuAdmin"|"github-actions[bot]")
+            "ShokuAdmin"|"github-actions[bot]"|"shokunin-automation[bot]")
               echo "Author $AUTHOR is on the list."
               ;;
             *)

@@ -1,7 +1,15 @@
 # Nightly refresh of SmartyPants' site knowledge (lib/site.generated.ts).
-# Crawls the live levibahn.com, runs the safety checks, and if anything changed
-# commits straight to main. Vercel redeploys on the push. A failed check stops
-# the run, commits nothing, and GitHub emails the repo owner.
+# Crawls the live levibahn.com and runs the safety checks. If anything changed it
+# opens a PR, waits for the required checks, and merges it. Vercel redeploys on
+# the merge. A failed check stops the run and GitHub emails the repo owner; a PR
+# whose checks fail stays open for Levi.
+#
+# main's ruleset refuses direct pushes, so the snapshot lands through a PR.
+# The PR is opened with the shokunin-automation App token, not GITHUB_TOKEN:
+# a PR opened with GITHUB_TOKEN starts no workflows, so the required
+# author-allowlist check would never run (studio ADR-131). The App's bot login
+# is on the allowlist. Needs the org secret AUTOMATION_APP_KEY and variable
+# AUTOMATION_APP_ID shared with this repo, and the App installed on it.
 name: refresh-site-facts
 
 on:
@@ -10,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read  # every write goes through the App token
 
 concurrency:
   group: refresh-site-facts
@@ -19,8 +27,17 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
+      - name: Mint the automation App token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_KEY }}
       - uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -34,14 +51,30 @@ jobs:
         run: |
           npm test
           npm run typecheck
-      - name: Commit to main if the snapshot changed
+      - name: Open a PR and merge it once the required checks pass
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT: ${{ steps.app-token.outputs.app-slug }}[bot]
         run: |
           if git diff --quiet -- lib/site.generated.ts; then
             echo "No change on the site. Nothing to commit."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bot_id=$(gh api "users/${BOT}" --jq .id)
+          git config user.name "$BOT"
+          git config user.email "${bot_id}+${BOT}@users.noreply.github.com"
+          branch="bot/site-facts-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
           git add lib/site.generated.ts
           git commit -m "chore(facts): nightly refresh of the site snapshot"
-          git push origin HEAD:main
+          git push origin "$branch"
+          url=$(gh pr create --base main --head "$branch" \
+            --title "chore(facts): nightly refresh of the site snapshot" \
+            --body "Opened by the refresh-site-facts workflow (run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). The crawl passed scripts/check-site-facts.mjs, the tests and the typecheck. It merges itself once the required checks pass; if they fail it stays open.")
+          echo "Opened $url"
+          sleep 20  # let the required checks register on the PR
+          if ! gh pr checks "$url" --required --watch --interval 10; then
+            echo "::error::Required checks did not pass on $url. Left open for review."
+            exit 1
+          fi
+          gh pr merge "$url" --merge --delete-branch
